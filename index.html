@@ -77,8 +77,8 @@
          */
         const APP_NAME = "StudentSpace";
         const DB_NAME = "StudentSpaceDB";
-        // Versi dinaikkan ke 2 untuk memicu update skema (tambah tabel link & fix prioritas)
-        const DB_VERSION = 2;
+        // Versi dinaikkan ke 3 untuk update warna status agar kontras dengan text putih
+        const DB_VERSION = 3;
 
         const Utils = {
             formatDate: (dateString) => {
@@ -91,7 +91,6 @@
                 const date = new Date(dateString);
                 return `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}/${date.getFullYear()} ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
             },
-            // Helper untuk input datetime-local (yyyy-MM-ddThh:mm)
             toInputDateTime: (dateString) => {
                 if (!dateString) return '';
                 const date = new Date(dateString);
@@ -102,7 +101,7 @@
                 const start = new Date(date);
                 const day = start.getDay();
                 const diff = start.getDate() - day + (day === 0 ? -6 : 1); // adjust when day is sunday
-                start.setDate(diff); // Senin minggu ini
+                start.setDate(diff);
 
                 const days = [];
                 for (let i = 0; i < 7; i++) {
@@ -142,35 +141,41 @@
                         if (!db.objectStoreNames.contains('tugas')) db.createObjectStore('tugas', { keyPath: 'id_tugas', autoIncrement: true });
                         if (!db.objectStoreNames.contains('kategori')) db.createObjectStore('kategori', { keyPath: 'id_kategori', autoIncrement: true });
 
-                        // 2. Create Link & Relation Stores (Sesuai Skema Revisi)
+                        // 2. Create Link & Relation Stores
                         if (!db.objectStoreNames.contains('link')) db.createObjectStore('link', { keyPath: 'id_link', autoIncrement: true });
                         if (!db.objectStoreNames.contains('tugas_links')) db.createObjectStore('tugas_links', { keyPath: ['id_tugas', 'id_link'] });
                         if (!db.objectStoreNames.contains('acara_links')) db.createObjectStore('acara_links', { keyPath: ['id_acara', 'id_link'] });
                         if (!db.objectStoreNames.contains('catatan_links')) db.createObjectStore('catatan_links', { keyPath: ['id_catatan', 'id_link'] });
 
-                        // 3. Static Data Stores (Priority & Status)
-                        // Menggunakan txn yang sedang aktif agar data langsung masuk saat upgrade
+                        // 3. Static Data Stores
 
                         if (!db.objectStoreNames.contains('prioritas')) {
                             const pStore = db.createObjectStore('prioritas', { keyPath: 'id_prioritas' });
-                            // Populate immediately
                             pStore.add({ id_prioritas: 1, nama: 'Rendah', level: 1, kode_warna: '#10B981' });
                             pStore.add({ id_prioritas: 2, nama: 'Sedang', level: 2, kode_warna: '#3B82F6' });
                             pStore.add({ id_prioritas: 3, nama: 'Penting', level: 3, kode_warna: '#EF4444' });
                         } else {
-                            // Jika tabel sudah ada tapi kosong (kasus migrasi dari v1 yg gagal), isi ulang
-                            // Cek manual atau timpa saja karena ID fix
                             const pStore = txn.objectStore('prioritas');
                             pStore.put({ id_prioritas: 1, nama: 'Rendah', level: 1, kode_warna: '#10B981' });
                             pStore.put({ id_prioritas: 2, nama: 'Sedang', level: 2, kode_warna: '#3B82F6' });
                             pStore.put({ id_prioritas: 3, nama: 'Penting', level: 3, kode_warna: '#EF4444' });
                         }
 
+                        // Update Status Colors untuk kontras yang lebih baik (White Text)
+                        // Warna digelapkan: Gray 100->500, Blue 100->500, Green 100->500
+                        const statusData = [
+                            { id_status: 1, nama: 'Belum Dikerjakan', urutan: 1, kode_warna: '#6B7280' },
+                            { id_status: 2, nama: 'Sedang Dikerjakan', urutan: 2, kode_warna: '#3B82F6' },
+                            { id_status: 3, nama: 'Selesai', urutan: 3, kode_warna: '#10B981' }
+                        ];
+
                         if (!db.objectStoreNames.contains('status')) {
                             const sStore = db.createObjectStore('status', { keyPath: 'id_status' });
-                            sStore.add({ id_status: 1, nama: 'Belum Dikerjakan', urutan: 1, kode_warna: '#F3F4F6' });
-                            sStore.add({ id_status: 2, nama: 'Sedang Dikerjakan', urutan: 2, kode_warna: '#DBEAFE' });
-                            sStore.add({ id_status: 3, nama: 'Selesai', urutan: 3, kode_warna: '#D1FAE5' });
+                            statusData.forEach(s => sStore.add(s));
+                        } else if (event.oldVersion < 3) {
+                            // Update existing colors if upgrading
+                            const sStore = txn.objectStore('status');
+                            statusData.forEach(s => sStore.put(s));
                         }
                     };
 
@@ -330,7 +335,7 @@
         const App = {
             currentUser: null,
             currentView: 'kanban',
-            calendarStartDate: new Date(), // Untuk navigasi kalendar
+            calendarStartDate: new Date(),
 
             init: async () => {
                 await db.connect();
@@ -525,9 +530,9 @@
 
                     kanbanHtml += `
                         <div class="flex-1 min-w-[300px] flex flex-col bg-white rounded-xl shadow-sm border border-gray-200 h-full max-h-full">
-                            <div class="p-3 border-b flex justify-between items-center" style="border-top: 4px solid ${status.kode_warna}">
-                                <h3 class="font-bold text-gray-700">${status.nama}</h3>
-                                <span class="bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full text-xs font-bold">${statusTasks.length}</span>
+                            <div class="p-3 border-b flex justify-between items-center rounded-t-xl" style="background-color: ${status.kode_warna}">
+                                <h3 class="font-bold text-white">${status.nama}</h3>
+                                <span class="bg-white/20 text-white px-2 py-0.5 rounded-full text-xs font-bold">${statusTasks.length}</span>
                             </div>
                             <div class="flex-1 overflow-y-auto p-3 space-y-3 no-scrollbar">
                                 ${statusTasks.length === 0 ? '<div class="text-center text-gray-400 py-10 text-sm">Tidak ada tugas</div>' : ''}
@@ -549,8 +554,8 @@
                                         <div class="absolute right-2 bottom-2 opacity-0 group-hover:opacity-100 transition">
                                             ${statuses.map(s => {
                             if (s.id_status === task.id_status) return '';
-                            return `<button onclick="event.stopPropagation(); App.updateTaskStatus(${task.id_tugas}, ${s.id_status})" class="w-6 h-6 rounded-full border border-gray-300 flex items-center justify-center bg-white hover:bg-gray-50 text-[10px]" title="Pindah ke ${s.nama}">
-                                                    <i class="fas fa-arrow-right" style="color:${s.kode_warna}"></i>
+                            return `<button onclick="event.stopPropagation(); App.updateTaskStatus(${task.id_tugas}, ${s.id_status})" class="w-8 h-8 rounded-full border-2 border-gray-300 flex items-center justify-center bg-white hover:bg-gray-100 shadow-sm text-xs font-bold transition-transform hover:scale-110 mb-1" title="Pindah ke ${s.nama}">
+                                                    <i class="fas fa-arrow-right font-bold" style="color:${s.kode_warna}"></i>
                                                 </button>`
                         }).join('')}
                                         </div>
@@ -701,7 +706,6 @@
                                     <div class="grid grid-cols-2 gap-4">
                                         <div>
                                             <label class="block text-xs font-bold text-gray-500 mb-1">Deadline</label>
-                                            <!-- REVISI: Menggunakan datetime-local -->
                                             <input type="datetime-local" name="deadline" value="${Utils.toInputDateTime(data?.deadline)}" class="w-full p-2 border rounded-lg text-sm" required>
                                         </div>
                                         <div>
@@ -963,6 +967,12 @@
                 const task = await db.getById('tugas', id);
                 const status = (await db.getAll('status')).find(s => s.id_status == task.id_status) || { nama: '-' };
                 const prior = (await db.getAll('prioritas')).find(p => p.id_prioritas == task.id_prioritas) || { nama: '-', kode_warna: '#ccc' };
+                // Fix: Fetch category manually because getById returns raw data without joins
+                let categoryName = '-';
+                if (task.id_kategori) {
+                    const cat = await db.getById('kategori', task.id_kategori);
+                    if (cat) categoryName = cat.nama;
+                }
 
                 let html = `
                     <div class="p-6">
@@ -975,9 +985,16 @@
                             </div>
                         </div>
                         <h2 class="text-2xl font-bold text-gray-800 mb-2">${task.judul}</h2>
-                        <div class="text-sm text-gray-500 mb-4 flex gap-4">
-                            <span><i class="far fa-clock"></i> Deadline: ${Utils.formatDateTime(task.deadline)}</span>
-                            <span><i class="fas fa-info-circle"></i> ${status.nama}</span>
+                        <div class="text-sm text-gray-500 mb-4 space-y-2">
+                            <div class="flex gap-4">
+                                <span><i class="far fa-clock text-gray-400"></i> Deadline: ${Utils.formatDateTime(task.deadline)}</span>
+                            </div>
+                            <div class="flex gap-4">
+                                <span><i class="fas fa-info-circle text-gray-400"></i> Status: ${status.nama}</span>
+                            </div>
+                             <div class="flex gap-4">
+                                <span><i class="fas fa-folder text-gray-400"></i> Kategori: ${categoryName}</span>
+                            </div>
                         </div>
                         <div class="bg-gray-50 p-4 rounded-lg text-gray-700 mb-4 whitespace-pre-wrap">${task.deskripsi || '-'}</div>
                         
@@ -1031,6 +1048,7 @@
                         <div class="flex justify-between items-center mb-4 border-b pb-2">
                             <div>
                                 <h2 class="text-xl font-bold text-gray-800">${note.judul}</h2>
+                                <p class="text-xs text-gray-400">Dibuat: ${Utils.formatDateTime(note.created_at)}</p>
                                 <p class="text-xs text-gray-400">Diperbarui: ${Utils.formatDateTime(note.updated_at || note.created_at)}</p>
                             </div>
                             <div class="flex gap-2">
