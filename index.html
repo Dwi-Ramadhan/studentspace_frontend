@@ -41,7 +41,6 @@
             color: #4F46E5;
         }
 
-        /* Hide scrollbar for clean horizontal scroll */
         .no-scrollbar::-webkit-scrollbar {
             display: none;
         }
@@ -70,9 +69,6 @@
         <!-- Modal content injected here -->
     </div>
 
-    <!-- TOAST NOTIFICATION -->
-    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2"></div>
-
     <script>
         /**
          * ==========================================
@@ -81,7 +77,8 @@
          */
         const APP_NAME = "StudentSpace";
         const DB_NAME = "StudentSpaceDB";
-        const DB_VERSION = 1;
+        // Versi dinaikkan ke 2 untuk memicu update skema (tambah tabel link & fix prioritas)
+        const DB_VERSION = 2;
 
         const Utils = {
             formatDate: (dateString) => {
@@ -94,15 +91,24 @@
                 const date = new Date(dateString);
                 return `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}/${date.getFullYear()} ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
             },
-            generateId: () => new Date().getTime(), // Simple ID generator
+            // Helper untuk input datetime-local (yyyy-MM-ddThh:mm)
+            toInputDateTime: (dateString) => {
+                if (!dateString) return '';
+                const date = new Date(dateString);
+                const pad = (num) => String(num).padStart(2, '0');
+                return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+            },
             getWeekRange: (date) => {
                 const start = new Date(date);
-                start.setDate(start.getDate() - start.getDay() + 1); // Start Monday
+                const day = start.getDay();
+                const diff = start.getDate() - day + (day === 0 ? -6 : 1); // adjust when day is sunday
+                start.setDate(diff); // Senin minggu ini
+
                 const days = [];
                 for (let i = 0; i < 7; i++) {
-                    const day = new Date(start);
-                    day.setDate(start.getDate() + i);
-                    days.push(day);
+                    const d = new Date(start);
+                    d.setDate(start.getDate() + i);
+                    days.push(d);
                 }
                 return days;
             }
@@ -111,8 +117,6 @@
         /**
          * ==========================================
          * BAGIAN 2: DATA ACCESS LAYER (DATABASE)
-         * Gunakan ini sebagai Interface. Nanti bisa diganti
-         * dengan fetch() ke API MySQL.
          * ==========================================
          */
         class DatabaseProvider {
@@ -126,8 +130,9 @@
 
                     request.onupgradeneeded = (event) => {
                         const db = event.target.result;
+                        const txn = event.currentTarget.transaction;
 
-                        // Create Stores based on Schema
+                        // 1. Create Main Stores
                         if (!db.objectStoreNames.contains('pengguna')) {
                             const store = db.createObjectStore('pengguna', { keyPath: 'id_pengguna', autoIncrement: true });
                             store.createIndex('email', 'email', { unique: true });
@@ -137,24 +142,35 @@
                         if (!db.objectStoreNames.contains('tugas')) db.createObjectStore('tugas', { keyPath: 'id_tugas', autoIncrement: true });
                         if (!db.objectStoreNames.contains('kategori')) db.createObjectStore('kategori', { keyPath: 'id_kategori', autoIncrement: true });
 
-                        // Static Data Stores (Priority & Status)
+                        // 2. Create Link & Relation Stores (Sesuai Skema Revisi)
+                        if (!db.objectStoreNames.contains('link')) db.createObjectStore('link', { keyPath: 'id_link', autoIncrement: true });
+                        if (!db.objectStoreNames.contains('tugas_links')) db.createObjectStore('tugas_links', { keyPath: ['id_tugas', 'id_link'] });
+                        if (!db.objectStoreNames.contains('acara_links')) db.createObjectStore('acara_links', { keyPath: ['id_acara', 'id_link'] });
+                        if (!db.objectStoreNames.contains('catatan_links')) db.createObjectStore('catatan_links', { keyPath: ['id_catatan', 'id_link'] });
+
+                        // 3. Static Data Stores (Priority & Status)
+                        // Menggunakan txn yang sedang aktif agar data langsung masuk saat upgrade
+
                         if (!db.objectStoreNames.contains('prioritas')) {
-                            const store = db.createObjectStore('prioritas', { keyPath: 'id_prioritas' });
-                            store.transaction.oncomplete = () => {
-                                const pStore = db.transaction('prioritas', 'readwrite').objectStore('prioritas');
-                                pStore.add({ id_prioritas: 1, nama: 'Rendah', level: 1, kode_warna: '#10B981' });
-                                pStore.add({ id_prioritas: 2, nama: 'Sedang', level: 2, kode_warna: '#3B82F6' });
-                                pStore.add({ id_prioritas: 3, nama: 'Penting', level: 3, kode_warna: '#EF4444' });
-                            };
+                            const pStore = db.createObjectStore('prioritas', { keyPath: 'id_prioritas' });
+                            // Populate immediately
+                            pStore.add({ id_prioritas: 1, nama: 'Rendah', level: 1, kode_warna: '#10B981' });
+                            pStore.add({ id_prioritas: 2, nama: 'Sedang', level: 2, kode_warna: '#3B82F6' });
+                            pStore.add({ id_prioritas: 3, nama: 'Penting', level: 3, kode_warna: '#EF4444' });
+                        } else {
+                            // Jika tabel sudah ada tapi kosong (kasus migrasi dari v1 yg gagal), isi ulang
+                            // Cek manual atau timpa saja karena ID fix
+                            const pStore = txn.objectStore('prioritas');
+                            pStore.put({ id_prioritas: 1, nama: 'Rendah', level: 1, kode_warna: '#10B981' });
+                            pStore.put({ id_prioritas: 2, nama: 'Sedang', level: 2, kode_warna: '#3B82F6' });
+                            pStore.put({ id_prioritas: 3, nama: 'Penting', level: 3, kode_warna: '#EF4444' });
                         }
+
                         if (!db.objectStoreNames.contains('status')) {
-                            const store = db.createObjectStore('status', { keyPath: 'id_status' });
-                            store.transaction.oncomplete = () => {
-                                const sStore = db.transaction('status', 'readwrite').objectStore('status');
-                                sStore.add({ id_status: 1, nama: 'Belum Dikerjakan', urutan: 1, kode_warna: '#F3F4F6', text_color: '#374151' });
-                                sStore.add({ id_status: 2, nama: 'Sedang Dikerjakan', urutan: 2, kode_warna: '#DBEAFE', text_color: '#1E40AF' });
-                                sStore.add({ id_status: 3, nama: 'Selesai', urutan: 3, kode_warna: '#D1FAE5', text_color: '#065F46' });
-                            };
+                            const sStore = db.createObjectStore('status', { keyPath: 'id_status' });
+                            sStore.add({ id_status: 1, nama: 'Belum Dikerjakan', urutan: 1, kode_warna: '#F3F4F6' });
+                            sStore.add({ id_status: 2, nama: 'Sedang Dikerjakan', urutan: 2, kode_warna: '#DBEAFE' });
+                            sStore.add({ id_status: 3, nama: 'Selesai', urutan: 3, kode_warna: '#D1FAE5' });
                         }
                     };
 
@@ -167,7 +183,6 @@
                 });
             }
 
-            // Generic CRUD Wrapper
             async getAll(storeName) {
                 return new Promise((resolve, reject) => {
                     const tx = this.db.transaction(storeName, 'readonly');
@@ -193,7 +208,7 @@
                     const tx = this.db.transaction(storeName, 'readwrite');
                     const store = tx.objectStore(storeName);
                     const request = store.add(data);
-                    request.onsuccess = () => resolve(request.result); // Returns ID
+                    request.onsuccess = () => resolve(request.result);
                     request.onerror = () => reject(request.error);
                 });
             }
@@ -218,13 +233,10 @@
                 });
             }
 
-            // Custom query for simpler code
             async query(storeName, key, value) {
                 return new Promise((resolve, reject) => {
                     const tx = this.db.transaction(storeName, 'readonly');
                     const store = tx.objectStore(storeName);
-                    // For full implementation we need indexes, but for MVP we filter manually
-                    // because IDB index handling is verbose without a wrapper lib.
                     const request = store.getAll();
                     request.onsuccess = () => {
                         const results = request.result.filter(item => item[key] === value);
@@ -272,7 +284,6 @@
             }
 
             static async updateProfile(data) {
-                // Update in DB then update session
                 await db.update('pengguna', data);
                 localStorage.setItem('user_session', JSON.stringify(data));
             }
@@ -284,18 +295,16 @@
         }
 
         class DataService {
-            // Tugas (Task) Logic
             static async getTasks(userId) {
                 let tasks = await db.query('tugas', 'id_pengguna', userId);
                 const statuses = await db.getAll('status');
                 const priorities = await db.getAll('prioritas');
                 const categories = await db.getAll('kategori');
 
-                // Manual Join (Simulation of SQL JOIN)
                 return tasks.map(t => ({
                     ...t,
-                    status_detail: statuses.find(s => s.id_status == t.id_status),
-                    prioritas_detail: priorities.find(p => p.id_prioritas == t.id_prioritas),
+                    status_detail: statuses.find(s => s.id_status == t.id_status) || {},
+                    prioritas_detail: priorities.find(p => p.id_prioritas == t.id_prioritas) || { nama: 'Unknown', kode_warna: '#ccc' },
                     kategori_detail: categories.find(c => c.id_kategori == t.id_kategori)
                 }));
             }
@@ -320,7 +329,8 @@
          */
         const App = {
             currentUser: null,
-            currentView: 'kanban', // kanban, calendar, notes
+            currentView: 'kanban',
+            calendarStartDate: new Date(), // Untuk navigasi kalendar
 
             init: async () => {
                 await db.connect();
@@ -340,7 +350,10 @@
                 app.innerHTML = `
                     <header class="bg-white shadow z-10 flex-none">
                         <div class="max-w-7xl mx-auto px-4 py-3 flex justify-between items-center">
-                            <div class="font-bold text-xl text-primary tracking-tight">StudentSpace</div>
+                            <div class="flex items-center gap-2">
+                                <i class="fas fa-graduation-cap text-primary text-2xl"></i>
+                                <div class="font-bold text-xl text-primary tracking-tight">StudentSpace</div>
+                            </div>
                             <div class="flex items-center gap-3">
                                 <button onclick="App.renderProfile()" class="flex items-center gap-2 text-sm font-medium hover:bg-gray-100 p-2 rounded-lg transition">
                                     <div class="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center">
@@ -359,7 +372,6 @@
                         ${content}
                     </main>
 
-                    <!-- Bottom Nav for Mobile / Tabs for Desktop -->
                     <nav class="bg-white border-t border-gray-200 flex-none pb-safe">
                         <div class="max-w-7xl mx-auto flex justify-around md:justify-center md:gap-10">
                             <button onclick="App.switchTab('kanban')" class="p-3 flex flex-col items-center gap-1 ${App.currentView === 'kanban' ? 'text-primary' : 'text-gray-400'} hover:text-primary transition w-full md:w-auto">
@@ -377,7 +389,6 @@
                         </div>
                     </nav>
 
-                    <!-- FAB -->
                     <div class="absolute bottom-20 right-4 md:bottom-24 md:right-8 group z-40">
                          <div id="fab-options" class="flex flex-col gap-2 mb-3 items-end opacity-0 pointer-events-none transition-all duration-300 transform translate-y-4">
                             <button onclick="App.renderForm('catatan')" class="bg-white text-gray-700 shadow-lg px-4 py-2 rounded-full font-medium text-sm flex items-center gap-2 hover:bg-gray-50">
@@ -420,6 +431,9 @@
                 document.getElementById('app').innerHTML = `
                     <div class="min-h-screen flex items-center justify-center bg-gray-100 p-4">
                         <div class="bg-white rounded-2xl shadow-xl w-full max-w-md p-8">
+                             <div class="flex justify-center mb-4 text-primary">
+                                <i class="fas fa-graduation-cap text-5xl"></i>
+                            </div>
                             <h2 class="text-3xl font-bold text-center text-primary mb-2">StudentSpace</h2>
                             <p class="text-center text-gray-500 mb-8">Masuk untuk mengelola agenda kamu.</p>
                             
@@ -490,8 +504,6 @@
             buildKanbanView: async () => {
                 const tasks = await DataService.getTasks(App.currentUser.id_pengguna);
                 const statuses = await db.getAll('status');
-
-                // Urutkan status sesuai urutan
                 statuses.sort((a, b) => a.urutan - b.urutan);
 
                 let kanbanHtml = `<div class="h-full flex flex-col md:flex-row gap-4 p-4 overflow-x-auto overflow-y-hidden">`;
@@ -501,11 +513,8 @@
                     let statusTasks = tasks.filter(t => t.id_status === status.id_status);
 
                     if (isLast) {
-                        // Logic untuk Selesai: 5 terbaru
                         statusTasks.sort((a, b) => b.id_tugas - a.id_tugas);
-                        // Implementasi "Lihat lebih banyak" bisa disederhanakan dengan scroll untuk versi ini
                     } else {
-                        // Prioritas tinggi & Deadline terdekat
                         statusTasks.sort((a, b) => {
                             if (b.prioritas_detail.level !== a.prioritas_detail.level) {
                                 return b.prioritas_detail.level - a.prioritas_detail.level;
@@ -534,10 +543,9 @@
                                         </div>
                                         <h4 class="font-semibold text-gray-800 ${status.urutan === 3 ? 'line-through text-gray-500' : ''}">${task.judul}</h4>
                                         <div class="mt-3 flex items-center text-xs text-gray-500">
-                                            <i class="far fa-clock mr-1 ${isOverdue ? 'text-red-500' : ''}"></i> ${Utils.formatDate(task.deadline)}
+                                            <i class="far fa-clock mr-1 ${isOverdue ? 'text-red-500' : ''}"></i> ${Utils.formatDateTime(task.deadline)}
                                         </div>
                                         
-                                        <!-- Quick Status Change (Hover) -->
                                         <div class="absolute right-2 bottom-2 opacity-0 group-hover:opacity-100 transition">
                                             ${statuses.map(s => {
                             if (s.id_status === task.id_status) return '';
@@ -558,22 +566,38 @@
             },
 
             // --- CALENDAR BUILDER ---
+
+            calendarPrevWeek: () => {
+                App.calendarStartDate.setDate(App.calendarStartDate.getDate() - 7);
+                App.renderHome();
+            },
+
+            calendarNextWeek: () => {
+                App.calendarStartDate.setDate(App.calendarStartDate.getDate() + 7);
+                App.renderHome();
+            },
+
             buildCalendarView: async () => {
-                const today = new Date();
-                const weekDates = Utils.getWeekRange(today);
+                const weekDates = Utils.getWeekRange(App.calendarStartDate);
                 const events = await DataService.getEvents(App.currentUser.id_pengguna);
                 const tasks = await DataService.getTasks(App.currentUser.id_pengguna);
 
-                let calHtml = `<div class="h-full flex flex-col p-4 overflow-y-auto">`;
+                let calHtml = `
+                <div class="h-full flex flex-col p-4 overflow-y-auto">
+                    <!-- Navigasi Kalendar -->
+                    <div class="flex justify-between items-center mb-4">
+                        <button onclick="App.calendarPrevWeek()" class="p-2 bg-white rounded shadow text-gray-600 hover:text-primary"><i class="fas fa-chevron-left"></i></button>
+                        <h3 class="font-bold text-lg">${weekDates[0].toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })} - ${weekDates[6].toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}</h3>
+                        <button onclick="App.calendarNextWeek()" class="p-2 bg-white rounded shadow text-gray-600 hover:text-primary"><i class="fas fa-chevron-right"></i></button>
+                    </div>
+                `;
 
-                // Desktop Grid / Mobile Stack
                 calHtml += `<div class="grid grid-cols-1 md:grid-cols-7 gap-4 auto-rows-min">`;
 
                 weekDates.forEach((date, index) => {
                     const dateStr = date.toISOString().split('T')[0];
-                    const isToday = date.toDateString() === today.toDateString();
+                    const isToday = date.toDateString() === new Date().toDateString();
 
-                    // Filter items for this day
                     const dayEvents = events.filter(e => {
                         const start = e.waktu_mulai.split('T')[0];
                         const end = e.waktu_selesai.split('T')[0];
@@ -677,7 +701,8 @@
                                     <div class="grid grid-cols-2 gap-4">
                                         <div>
                                             <label class="block text-xs font-bold text-gray-500 mb-1">Deadline</label>
-                                            <input type="date" name="deadline" value="${data?.deadline ? data.deadline.split('T')[0] : ''}" class="w-full p-2 border rounded-lg" required>
+                                            <!-- REVISI: Menggunakan datetime-local -->
+                                            <input type="datetime-local" name="deadline" value="${Utils.toInputDateTime(data?.deadline)}" class="w-full p-2 border rounded-lg text-sm" required>
                                         </div>
                                         <div>
                                             <label class="block text-xs font-bold text-gray-500 mb-1">Kategori</label>
@@ -705,7 +730,6 @@
                                         </div>
                                     </div>
                                     
-                                    <!-- Dynamic Links Section -->
                                     <div>
                                         <div class="flex justify-between items-center mb-2">
                                             <label class="text-xs font-bold text-gray-500">Links (Opsional)</label>
@@ -749,6 +773,17 @@
                                             <input type="datetime-local" name="waktu_selesai" value="${data?.waktu_selesai || ''}" class="w-full p-2 border rounded-lg text-sm" required>
                                         </div>
                                     </div>
+
+                                     <div>
+                                        <div class="flex justify-between items-center mb-2">
+                                            <label class="text-xs font-bold text-gray-500">Links (Opsional)</label>
+                                            <button type="button" onclick="App.addLinkField('acara-links')" class="text-xs bg-gray-100 px-2 py-1 rounded hover:bg-gray-200"><i class="fas fa-plus"></i></button>
+                                        </div>
+                                        <div id="acara-links" class="space-y-2">
+                                            ${data?.links ? data.links.map(l => App.getLinkFieldHtml(l.label, l.url)).join('') : ''}
+                                        </div>
+                                    </div>
+
                                     <button type="submit" class="w-full bg-primary text-white py-3 rounded-lg font-semibold hover:bg-indigo-700">Simpan Acara</button>
                                 </div>
                             </form>
@@ -772,6 +807,15 @@
                                         <textarea name="isi" placeholder=" " class="floating-input w-full p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary peer h-40 font-mono text-sm">${data?.isi || ''}</textarea>
                                         <label class="absolute left-3 text-gray-500 duration-300 transform -translate-y-4 scale-75 top-2 bg-white px-1">Isi Catatan</label>
                                     </div>
+                                    <div>
+                                        <div class="flex justify-between items-center mb-2">
+                                            <label class="text-xs font-bold text-gray-500">Links (Opsional)</label>
+                                            <button type="button" onclick="App.addLinkField('catatan-links')" class="text-xs bg-gray-100 px-2 py-1 rounded hover:bg-gray-200"><i class="fas fa-plus"></i></button>
+                                        </div>
+                                        <div id="catatan-links" class="space-y-2">
+                                            ${data?.links ? data.links.map(l => App.getLinkFieldHtml(l.label, l.url)).join('') : ''}
+                                        </div>
+                                    </div>
                                     <button type="submit" class="w-full bg-yellow-500 text-white py-3 rounded-lg font-semibold hover:bg-yellow-600">Simpan Catatan</button>
                                 </div>
                             </form>
@@ -780,7 +824,7 @@
                 }
 
                 App.showModal(html);
-                App.toggleFab(); // Close FAB if open
+                App.toggleFab();
             },
 
             getLinkFieldHtml: (label = '', url = '') => {
@@ -807,7 +851,7 @@
                 return links;
             },
 
-            // --- HANDLERS (LOGIC TO CONTROLLER) ---
+            // --- HANDLERS ---
 
             handleLogin: async (form) => {
                 const email = form.email.value;
@@ -841,7 +885,7 @@
                     id_pengguna: App.currentUser.id_pengguna,
                     judul: form.judul.value,
                     deskripsi: form.deskripsi.value,
-                    deadline: form.deadline.value, // yyyy-mm-dd
+                    deadline: form.deadline.value,
                     id_kategori: Number(form.id_kategori.value),
                     id_prioritas: Number(form.id_prioritas.value),
                     id_status: Number(form.id_status.value),
@@ -855,7 +899,7 @@
                     await db.add('tugas', taskData);
                 }
                 App.closeModal();
-                App.switchTab('kanban'); // Back to kanban after add task
+                App.switchTab('kanban');
             },
 
             handleSaveEvent: async (form, id) => {
@@ -864,7 +908,8 @@
                     judul: form.judul.value,
                     deskripsi: form.deskripsi.value,
                     waktu_mulai: form.waktu_mulai.value,
-                    waktu_selesai: form.waktu_selesai.value
+                    waktu_selesai: form.waktu_selesai.value,
+                    links: App.extractLinks(form)
                 };
                 if (id) {
                     evtData.id_acara = id;
@@ -881,11 +926,11 @@
                     id_pengguna: App.currentUser.id_pengguna,
                     judul: form.judul.value,
                     isi: form.isi.value,
-                    updated_at: new Date().toISOString()
+                    updated_at: new Date().toISOString(),
+                    links: App.extractLinks(form)
                 };
                 if (id) {
                     noteData.id_catatan = id;
-                    // Preserve created at
                     const old = await db.getById('catatan', id);
                     noteData.created_at = old.created_at;
                     await db.update('catatan', noteData);
@@ -901,7 +946,7 @@
                 const task = await db.getById('tugas', taskId);
                 task.id_status = newStatusId;
                 await db.update('tugas', task);
-                App.renderHome(); // Re-render
+                App.renderHome();
             },
 
             deleteItem: async (store, id) => {
@@ -916,21 +961,22 @@
 
             renderTaskDetail: async (id) => {
                 const task = await db.getById('tugas', id);
-                const status = (await db.getAll('status')).find(s => s.id_status == task.id_status);
-                const prior = (await db.getAll('prioritas')).find(p => p.id_prioritas == task.id_prioritas);
+                const status = (await db.getAll('status')).find(s => s.id_status == task.id_status) || { nama: '-' };
+                const prior = (await db.getAll('prioritas')).find(p => p.id_prioritas == task.id_prioritas) || { nama: '-', kode_warna: '#ccc' };
 
                 let html = `
                     <div class="p-6">
                         <div class="flex justify-between items-start mb-4">
                             <span class="px-2 py-1 rounded text-xs font-bold text-white" style="background:${prior.kode_warna}">${prior.nama}</span>
                             <div class="flex gap-2">
-                                <button onclick="App.renderForm('tugas', ${task.id_tugas})" class="text-blue-500"><i class="fas fa-edit"></i></button>
-                                <button onclick="App.deleteItem('tugas', ${task.id_tugas})" class="text-red-500"><i class="fas fa-trash"></i></button>
+                                <button onclick="App.renderForm('tugas', ${task.id_tugas})" class="text-blue-500 hover:bg-blue-50 p-1 rounded"><i class="fas fa-edit"></i></button>
+                                <button onclick="App.deleteItem('tugas', ${task.id_tugas})" class="text-red-500 hover:bg-red-50 p-1 rounded"><i class="fas fa-trash"></i></button>
+                                <button onclick="App.closeModal()" class="text-gray-500 hover:bg-gray-100 p-1 rounded"><i class="fas fa-times"></i></button>
                             </div>
                         </div>
                         <h2 class="text-2xl font-bold text-gray-800 mb-2">${task.judul}</h2>
                         <div class="text-sm text-gray-500 mb-4 flex gap-4">
-                            <span><i class="far fa-clock"></i> Deadline: ${Utils.formatDate(task.deadline)}</span>
+                            <span><i class="far fa-clock"></i> Deadline: ${Utils.formatDateTime(task.deadline)}</span>
                             <span><i class="fas fa-info-circle"></i> ${status.nama}</span>
                         </div>
                         <div class="bg-gray-50 p-4 rounded-lg text-gray-700 mb-4 whitespace-pre-wrap">${task.deskripsi || '-'}</div>
@@ -954,8 +1000,9 @@
                         <div class="flex justify-between items-start mb-4">
                             <span class="bg-blue-100 text-blue-800 px-2 py-1 rounded text-xs font-bold">Acara</span>
                             <div class="flex gap-2">
-                                <button onclick="App.renderForm('acara', ${evt.id_acara})" class="text-blue-500"><i class="fas fa-edit"></i></button>
-                                <button onclick="App.deleteItem('acara', ${evt.id_acara})" class="text-red-500"><i class="fas fa-trash"></i></button>
+                                <button onclick="App.renderForm('acara', ${evt.id_acara})" class="text-blue-500 hover:bg-blue-50 p-1 rounded"><i class="fas fa-edit"></i></button>
+                                <button onclick="App.deleteItem('acara', ${evt.id_acara})" class="text-red-500 hover:bg-red-50 p-1 rounded"><i class="fas fa-trash"></i></button>
+                                <button onclick="App.closeModal()" class="text-gray-500 hover:bg-gray-100 p-1 rounded"><i class="fas fa-times"></i></button>
                             </div>
                         </div>
                         <h2 class="text-2xl font-bold text-gray-800 mb-2">${evt.judul}</h2>
@@ -963,7 +1010,15 @@
                             <div class="flex items-center gap-2"><i class="far fa-calendar-check text-green-500"></i> Mulai: ${Utils.formatDateTime(evt.waktu_mulai)}</div>
                             <div class="flex items-center gap-2"><i class="far fa-calendar-times text-red-500"></i> Selesai: ${Utils.formatDateTime(evt.waktu_selesai)}</div>
                         </div>
-                        <div class="bg-gray-50 p-4 rounded-lg text-gray-700 whitespace-pre-wrap">${evt.deskripsi || '-'}</div>
+                        <div class="bg-gray-50 p-4 rounded-lg text-gray-700 whitespace-pre-wrap mb-4">${evt.deskripsi || '-'}</div>
+
+                        ${evt.links && evt.links.length > 0 ? `
+                        <div class="mb-4">
+                            <h4 class="font-bold text-sm mb-2">Tautan:</h4>
+                            <div class="flex flex-wrap gap-2">
+                                ${evt.links.map(l => `<a href="${l.url}" target="_blank" class="bg-blue-50 text-blue-600 px-3 py-1 rounded-full text-sm hover:bg-blue-100 flex items-center gap-1"><i class="fas fa-link text-xs"></i> ${l.label}</a>`).join('')}
+                            </div>
+                        </div>` : ''}
                     </div>
                 `;
                 App.showModal(html);
@@ -978,16 +1033,26 @@
                                 <h2 class="text-xl font-bold text-gray-800">${note.judul}</h2>
                                 <p class="text-xs text-gray-400">Diperbarui: ${Utils.formatDateTime(note.updated_at || note.created_at)}</p>
                             </div>
-                            <div class="flex gap-3">
-                                <button onclick="App.renderForm('catatan', ${note.id_catatan})" class="text-blue-500"><i class="fas fa-edit"></i></button>
-                                <button onclick="App.deleteItem('catatan', ${note.id_catatan})" class="text-red-500"><i class="fas fa-trash"></i></button>
+                            <div class="flex gap-2">
+                                <button onclick="App.renderForm('catatan', ${note.id_catatan})" class="text-blue-500 hover:bg-blue-50 p-1 rounded"><i class="fas fa-edit"></i></button>
+                                <button onclick="App.deleteItem('catatan', ${note.id_catatan})" class="text-red-500 hover:bg-red-50 p-1 rounded"><i class="fas fa-trash"></i></button>
+                                <button onclick="App.closeModal()" class="text-gray-500 hover:bg-gray-100 p-1 rounded"><i class="fas fa-times"></i></button>
                             </div>
                         </div>
-                        <div class="flex-1 overflow-y-auto whitespace-pre-wrap font-mono text-sm text-gray-700">${note.isi}</div>
+                        <div class="flex-1 overflow-y-auto whitespace-pre-wrap font-mono text-sm text-gray-700 mb-4">${note.isi}</div>
+                         ${note.links && note.links.length > 0 ? `
+                        <div class="border-t pt-2">
+                            <h4 class="font-bold text-sm mb-2">Tautan:</h4>
+                            <div class="flex flex-wrap gap-2">
+                                ${note.links.map(l => `<a href="${l.url}" target="_blank" class="bg-blue-50 text-blue-600 px-3 py-1 rounded-full text-sm hover:bg-blue-100 flex items-center gap-1"><i class="fas fa-link text-xs"></i> ${l.label}</a>`).join('')}
+                            </div>
+                        </div>` : ''}
                     </div>
                  `;
                 App.showModal(html);
             },
+
+            // --- KATEGORI ---
 
             renderCategoryList: async () => {
                 const cats = await DataService.getCategories(App.currentUser.id_pengguna);
@@ -999,8 +1064,9 @@
                             <div class="hidden text-xs text-gray-500 mt-1">${c.keterangan || '-'}</div>
                         </div>
                         <div class="flex gap-2">
-                            <button onclick="App.editCategory(${c.id_kategori})" class="text-blue-500 text-xs"><i class="fas fa-edit"></i></button>
-                            <button onclick="App.deleteCategory(${c.id_kategori})" class="text-red-500 text-xs"><i class="fas fa-trash"></i></button>
+                            <!-- REVISI: Tombol Edit berfungsi -->
+                            <button onclick="App.editCategory(${c.id_kategori})" class="text-blue-500 text-xs hover:bg-blue-50 p-1 rounded"><i class="fas fa-edit"></i></button>
+                            <button onclick="App.deleteCategory(${c.id_kategori})" class="text-red-500 text-xs hover:bg-red-50 p-1 rounded"><i class="fas fa-trash"></i></button>
                         </div>
                     </div>
                 `).join('');
@@ -1008,15 +1074,16 @@
                 const html = `
                     <div class="p-4 bg-gray-50 border-b flex justify-between items-center">
                         <h3 class="font-bold">Kelola Kategori</h3>
-                        <button onclick="App.renderForm('tugas')" class="text-sm text-blue-600">Kembali</button>
+                        <button onclick="App.renderForm('tugas')" class="text-sm text-blue-600 hover:underline">Kembali</button>
                     </div>
                     <div class="p-4">
                         <form onsubmit="event.preventDefault(); App.saveCategory(this)" class="mb-4 flex gap-2">
+                            <input type="hidden" name="id_kategori" value=""> <!-- Hidden ID for Edit -->
                             <input type="text" name="nama" placeholder="Nama Kategori" class="border p-2 rounded text-sm flex-1" required>
                             <input type="text" name="keterangan" placeholder="Ket" class="border p-2 rounded text-sm w-1/3">
-                            <button type="submit" class="bg-primary text-white px-3 rounded"><i class="fas fa-plus"></i></button>
+                            <button type="submit" class="bg-primary text-white px-3 rounded hover:bg-indigo-700"><i class="fas fa-plus"></i></button>
                         </form>
-                        <div class="border rounded-lg overflow-hidden shadow-sm">
+                        <div class="border rounded-lg overflow-hidden shadow-sm max-h-[50vh] overflow-y-auto">
                             ${listHtml}
                         </div>
                     </div>
@@ -1024,12 +1091,33 @@
                 App.showModal(html);
             },
 
+            // REVISI: Fungsi edit kategori
+            editCategory: async (id) => {
+                const cat = await db.getById('kategori', id);
+                // Kita gunakan form yang sudah ada di modal, populate nilainya
+                const form = document.querySelector('#modal-layer form');
+                if (form) {
+                    form.id_kategori.value = cat.id_kategori;
+                    form.nama.value = cat.nama;
+                    form.keterangan.value = cat.keterangan;
+                    form.querySelector('button[type="submit"] i').className = "fas fa-save"; // Ubah ikon jadi save
+                }
+            },
+
             saveCategory: async (form) => {
-                await db.add('kategori', {
+                const id = form.id_kategori.value;
+                const data = {
                     id_pengguna: App.currentUser.id_pengguna,
                     nama: form.nama.value,
                     keterangan: form.keterangan.value
-                });
+                };
+
+                if (id) {
+                    data.id_kategori = Number(id);
+                    await db.update('kategori', data);
+                } else {
+                    await db.add('kategori', data);
+                }
                 App.renderCategoryList(); // Refresh list
             },
 
@@ -1066,7 +1154,7 @@
                             </div>
                          </form>
                          <div class="mt-4 text-center">
-                            <button onclick="App.closeModal()" class="text-gray-500 text-sm">Tutup</button>
+                            <button onclick="App.closeModal()" class="text-gray-500 text-sm hover:bg-gray-100 px-4 py-2 rounded">Tutup</button>
                          </div>
                     </div>
                 `;
@@ -1084,7 +1172,7 @@
                 App.currentUser = newData;
                 alert('Profil diperbarui');
                 App.closeModal();
-                App.renderHome(); // Refresh header name
+                App.renderHome();
             },
 
             handleDeleteAccount: async () => {
