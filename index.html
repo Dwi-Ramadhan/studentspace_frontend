@@ -77,7 +77,6 @@
          */
         const APP_NAME = "StudentSpace";
         const DB_NAME = "StudentSpaceDB";
-        // Versi dinaikkan ke 3 untuk update warna status agar kontras dengan text putih
         const DB_VERSION = 3;
 
         const Utils = {
@@ -131,7 +130,6 @@
                         const db = event.target.result;
                         const txn = event.currentTarget.transaction;
 
-                        // 1. Create Main Stores
                         if (!db.objectStoreNames.contains('pengguna')) {
                             const store = db.createObjectStore('pengguna', { keyPath: 'id_pengguna', autoIncrement: true });
                             store.createIndex('email', 'email', { unique: true });
@@ -141,13 +139,10 @@
                         if (!db.objectStoreNames.contains('tugas')) db.createObjectStore('tugas', { keyPath: 'id_tugas', autoIncrement: true });
                         if (!db.objectStoreNames.contains('kategori')) db.createObjectStore('kategori', { keyPath: 'id_kategori', autoIncrement: true });
 
-                        // 2. Create Link & Relation Stores
                         if (!db.objectStoreNames.contains('link')) db.createObjectStore('link', { keyPath: 'id_link', autoIncrement: true });
                         if (!db.objectStoreNames.contains('tugas_links')) db.createObjectStore('tugas_links', { keyPath: ['id_tugas', 'id_link'] });
                         if (!db.objectStoreNames.contains('acara_links')) db.createObjectStore('acara_links', { keyPath: ['id_acara', 'id_link'] });
                         if (!db.objectStoreNames.contains('catatan_links')) db.createObjectStore('catatan_links', { keyPath: ['id_catatan', 'id_link'] });
-
-                        // 3. Static Data Stores
 
                         if (!db.objectStoreNames.contains('prioritas')) {
                             const pStore = db.createObjectStore('prioritas', { keyPath: 'id_prioritas' });
@@ -161,8 +156,6 @@
                             pStore.put({ id_prioritas: 3, nama: 'Penting', level: 3, kode_warna: '#EF4444' });
                         }
 
-                        // Update Status Colors untuk kontras yang lebih baik (White Text)
-                        // Warna digelapkan: Gray 100->500, Blue 100->500, Green 100->500
                         const statusData = [
                             { id_status: 1, nama: 'Belum Dikerjakan', urutan: 1, kode_warna: '#6B7280' },
                             { id_status: 2, nama: 'Sedang Dikerjakan', urutan: 2, kode_warna: '#3B82F6' },
@@ -173,7 +166,6 @@
                             const sStore = db.createObjectStore('status', { keyPath: 'id_status' });
                             statusData.forEach(s => sStore.add(s));
                         } else if (event.oldVersion < 3) {
-                            // Update existing colors if upgrading
                             const sStore = txn.objectStore('status');
                             statusData.forEach(s => sStore.put(s));
                         }
@@ -337,6 +329,9 @@
             currentView: 'kanban',
             calendarStartDate: new Date(),
 
+            // State untuk fitur Load More di Kanban
+            doneLimit: 5,
+
             init: async () => {
                 await db.connect();
                 const session = AuthService.getCurrentUser();
@@ -372,12 +367,13 @@
                             </div>
                         </div>
                     </header>
-
-                    <main id="main-content" class="flex-1 overflow-hidden relative bg-gray-50">
+                    
+                    <!-- REVISI: overflow-y-auto disini agar halaman scrollable, bukan per kolom -->
+                    <main id="main-content" class="flex-1 overflow-y-auto relative bg-gray-50">
                         ${content}
                     </main>
 
-                    <nav class="bg-white border-t border-gray-200 flex-none pb-safe">
+                    <nav class="bg-white border-t border-gray-200 flex-none pb-safe z-20">
                         <div class="max-w-7xl mx-auto flex justify-around md:justify-center md:gap-10">
                             <button onclick="App.switchTab('kanban')" class="p-3 flex flex-col items-center gap-1 ${App.currentView === 'kanban' ? 'text-primary' : 'text-gray-400'} hover:text-primary transition w-full md:w-auto">
                                 <i class="fas fa-tasks text-lg"></i>
@@ -427,6 +423,13 @@
 
             switchTab: (view) => {
                 App.currentView = view;
+                App.doneLimit = 5; // Reset limit saat pindah tab
+                App.renderHome();
+            },
+
+            // Logika untuk menambah limit load more
+            loadMoreDone: () => {
+                App.doneLimit += 5;
                 App.renderHome();
             },
 
@@ -511,14 +514,22 @@
                 const statuses = await db.getAll('status');
                 statuses.sort((a, b) => a.urutan - b.urutan);
 
-                let kanbanHtml = `<div class="h-full flex flex-col md:flex-row gap-4 p-4 overflow-x-auto overflow-y-hidden">`;
+                // REVISI: Hapus h-full dan overflow-hidden agar board memanjang ke bawah
+                let kanbanHtml = `<div class="min-h-full flex flex-col md:flex-row gap-4 p-4 items-start">`;
 
                 statuses.forEach(status => {
                     const isLast = status.urutan === statuses.length;
                     let statusTasks = tasks.filter(t => t.id_status === status.id_status);
+                    let hasMore = false;
 
                     if (isLast) {
-                        statusTasks.sort((a, b) => b.id_tugas - a.id_tugas);
+                        statusTasks.sort((a, b) => b.id_tugas - a.id_tugas); // Urut terbaru
+
+                        // REVISI: Logika "Lihat Lebih Banyak"
+                        if (statusTasks.length > App.doneLimit) {
+                            hasMore = true;
+                            statusTasks = statusTasks.slice(0, App.doneLimit);
+                        }
                     } else {
                         statusTasks.sort((a, b) => {
                             if (b.prioritas_detail.level !== a.prioritas_detail.level) {
@@ -528,13 +539,14 @@
                         });
                     }
 
+                    // REVISI: Hapus max-h-full dan overflow-y-auto pada kolom agar kolom tinggi fleksibel
                     kanbanHtml += `
-                        <div class="flex-1 min-w-[300px] flex flex-col bg-white rounded-xl shadow-sm border border-gray-200 h-full max-h-full">
+                        <div class="flex-1 min-w-[300px] flex flex-col bg-white rounded-xl shadow-sm border border-gray-200 w-full h-auto self-start">
                             <div class="p-3 border-b flex justify-between items-center rounded-t-xl" style="background-color: ${status.kode_warna}">
                                 <h3 class="font-bold text-white">${status.nama}</h3>
-                                <span class="bg-white/20 text-white px-2 py-0.5 rounded-full text-xs font-bold">${statusTasks.length}</span>
+                                <span class="bg-white/20 text-white px-2 py-0.5 rounded-full text-xs font-bold">${tasks.filter(t => t.id_status === status.id_status).length}</span>
                             </div>
-                            <div class="flex-1 overflow-y-auto p-3 space-y-3 no-scrollbar">
+                            <div class="p-3 space-y-3">
                                 ${statusTasks.length === 0 ? '<div class="text-center text-gray-400 py-10 text-sm">Tidak ada tugas</div>' : ''}
                                 ${statusTasks.map(task => {
                         const deadlineDate = new Date(task.deadline);
@@ -562,6 +574,12 @@
                                     </div>
                                     `;
                     }).join('')}
+                                
+                                ${hasMore ? `
+                                    <button onclick="App.loadMoreDone()" class="w-full py-2 text-sm text-blue-600 bg-blue-50 hover:bg-blue-100 rounded font-semibold transition">
+                                        Lihat Lebih Banyak
+                                    </button>
+                                ` : ''}
                             </div>
                         </div>
                     `;
@@ -588,7 +606,7 @@
                 const tasks = await DataService.getTasks(App.currentUser.id_pengguna);
 
                 let calHtml = `
-                <div class="h-full flex flex-col p-4 overflow-y-auto">
+                <div class="min-h-full flex flex-col p-4">
                     <!-- Navigasi Kalendar -->
                     <div class="flex justify-between items-center mb-4">
                         <button onclick="App.calendarPrevWeek()" class="p-2 bg-white rounded shadow text-gray-600 hover:text-primary"><i class="fas fa-chevron-left"></i></button>
@@ -611,6 +629,7 @@
 
                     const dayTasks = tasks.filter(t => t.deadline.split('T')[0] === dateStr);
 
+                    // REVISI: Hapus 'truncate' dan tambahkan 'whitespace-normal break-words'
                     calHtml += `
                         <div class="bg-white rounded-lg border ${isToday ? 'border-primary shadow-md' : 'border-gray-200'} min-h-[150px] flex flex-col">
                             <div class="p-2 border-b bg-gray-50 text-center">
@@ -619,12 +638,12 @@
                             </div>
                             <div class="p-2 space-y-2 flex-1">
                                 ${dayEvents.map(ev => `
-                                    <div onclick="App.renderEventDetail(${ev.id_acara})" class="bg-blue-100 text-blue-800 text-xs p-1.5 rounded cursor-pointer hover:bg-blue-200 truncate border-l-2 border-blue-500">
+                                    <div onclick="App.renderEventDetail(${ev.id_acara})" class="bg-blue-100 text-blue-800 text-xs p-1.5 rounded cursor-pointer hover:bg-blue-200 border-l-2 border-blue-500 whitespace-normal break-words">
                                         ${ev.judul}
                                     </div>
                                 `).join('')}
                                 ${dayTasks.map(t => `
-                                    <div onclick="App.renderTaskDetail(${t.id_tugas})" class="bg-green-50 text-green-800 text-xs p-1.5 rounded cursor-pointer hover:bg-green-100 truncate border-l-2 border-green-500 ${t.id_status === 3 ? 'line-through opacity-60' : ''}">
+                                    <div onclick="App.renderTaskDetail(${t.id_tugas})" class="bg-green-50 text-green-800 text-xs p-1.5 rounded cursor-pointer hover:bg-green-100 border-l-2 border-green-500 whitespace-normal break-words ${t.id_status === 3 ? 'line-through opacity-60' : ''}">
                                         <i class="fas fa-check-circle text-[10px] mr-1"></i>${t.judul}
                                     </div>
                                 `).join('')}
@@ -642,7 +661,7 @@
                 const notes = await DataService.getNotes(App.currentUser.id_pengguna);
 
                 return `
-                    <div class="h-full p-4 overflow-y-auto">
+                    <div class="h-full p-4">
                         <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
                             ${notes.length === 0 ? '<p class="col-span-full text-center text-gray-400 mt-10">Belum ada catatan.</p>' : ''}
                             ${notes.map(note => `
