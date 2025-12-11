@@ -4,6 +4,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- PWA Meta Tags -->
+    <meta name="theme-color" content="#4F46E5">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="StudentSpace">
+
     <title>StudentSpace - Manajemen Mahasiswa</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -11,6 +17,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Google Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="icon" type="image/png" href="images/favicon.png">
 
     <script>
         tailwind.config = {
@@ -72,13 +79,143 @@
     <script>
         /**
          * ==========================================
-         * BAGIAN 1: CONFIG & UTILS
+         * KONFIGURASI UMUM (Project Config)
          * ==========================================
          */
-        const APP_NAME = "StudentSpace";
-        const DB_NAME = "StudentSpaceDB";
-        const DB_VERSION = 3;
+        const APP_CONFIG = {
+            name: "StudentSpace",
+            dbName: "StudentSpaceDB",
+            dbVersion: 3,
 
+            // --- KONFIGURASI IKON PWA ---
+            // Ubah 'useCustomIcon' menjadi true jika Anda sudah memiliki file icon sendiri
+            // dan pastikan path 'customIconPath' sesuai lokasi file Anda relative terhadap index.html
+            useCustomIcon: false,
+            customIconPath: './images/icon.png', // Contoh: './images/logo.png'
+
+            // Fallback Icon (SVG Base64) agar preview tetap jalan tanpa file eksternal
+            defaultIconSvg: `data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiBmaWxsPSIjNEY0NkU1Ij48cGF0aCBkPSJNNDk3LjkgMTQyLjFFNDk3LjkgMTQyLjFMNTEyIDE0M0w1MTIgMTQyQzUxMiAxNDEuNCA1MTEuNiAxNDAuOSA1MTAuOCAxNDAuNUwyNTYuOCAyMC41QzI1Ni40IDIwLjMgMjU2IDIwLjUgMjU1LjYgMjAuN0w1NS4yIDEzNS41QzUxLjQgMTM3LjggNTAuMyAxNDEuNyA1Mi44IDE0NS42QzUzLjEgMTQ2IDUzLjQgMTQ2LjQgNTMuOCAxNDYuN0wyMzguNSAyMzYuMkMyNDYuMSAyMzkuOSAyNTQuNiAyNDIgMjYzLjEgMjQyQzI3MS42IDI0MiAyODAuMSAyMzkuOSAyODcuNyAyMzYuMkw0OTEuNiAxNDMuN0M0OTQuMSAxNDIuNSA0OTYuMSAxNDIuNCA0OTcuOSAxNDIuMVpNNDU2IDMwNy4zTDQyOC41IDI5NC45QzQyNC42IDI5My4xIDQyMC4zIDI5Ni4zIDQyMC44IDMwMC42VjM3M0M0MjAuOCA0MDUuNSA0MDcuNCA0MzYuNSAzNTMuOSA0NTMuNEMzMjQuNSA0NjIuNyAyOTEuOSA0NjcuNCAyNTYgNDY3LjRDMjIwLjEgNDY3LjQgMTg3LjUgNDYyLjcgMTU4LjEgNDUzLjRDMTA0LjYgNDM2LjUgOTEuMiA0MDUuNSA5MS4yIDM3M1YzMDAuNkM5MS43IDI5Ni4zIDg3LjQgMjkzLjEgODMuNSAyOTQuOUw1NiAzMDcuM0M1MS43IDMwOS4yIDQ5LjEgMzEzLjYgNDkuMSAzMTguM1YzNzNDNDkuMSA0MjQuNiA3NS42IDQ3Mi43IDE1My40IDQ5Ny4zQzE4NS43IDUwNy41IDIyMC44IDUxMiAyNTYgNTEyQzI5MS4yIDUxMiAzMjYuMyA1MDcuNSAzNTguNiA0OTcuM0M0MzYuNCA0NzIuNyA0NjIuOSA0MjQuNiA0NjIuOSAzNzNWMzE4LjNDNDYyLjkgMzEzLjYgNDYwLjMgMzA5LjIgNDU2IDMwNy4zWiIvPjwvc3ZnPg==`
+        };
+
+        /**
+         * ==========================================
+         * BAGIAN 0: PWA SETUP (MANIFEST & SW)
+         * Pisahkan bagian ini ke file 'manifest.json' dan 'sw.js' di local project.
+         * ==========================================
+         */
+        const PWA = {
+            init: async () => {
+                PWA.setupManifest();
+                PWA.setupServiceWorker();
+            },
+
+            getIconUrl: () => {
+                return APP_CONFIG.useCustomIcon ? APP_CONFIG.customIconPath : APP_CONFIG.defaultIconSvg;
+            },
+
+            getIconType: () => {
+                return APP_CONFIG.useCustomIcon ? 'image/png' : 'image/svg+xml';
+            },
+
+            setupManifest: () => {
+                // Di project asli, isi ini harusnya ada di file 'manifest.json'
+                const currentUrl = window.location.href.split('#')[0].split('?')[0];
+
+                const manifest = {
+                    name: APP_CONFIG.name,
+                    short_name: APP_CONFIG.name,
+                    start_url: currentUrl,
+                    display: "standalone",
+                    background_color: "#F3F4F6",
+                    theme_color: "#4F46E5",
+                    orientation: "portrait",
+                    icons: [
+                        {
+                            src: PWA.getIconUrl(),
+                            sizes: "512x512",
+                            type: PWA.getIconType(),
+                            purpose: "any maskable"
+                        }
+                    ]
+                };
+
+                // Inject manifest secara dinamis
+                const stringManifest = JSON.stringify(manifest);
+                const blob = new Blob([stringManifest], { type: 'application/json' });
+                const manifestURL = URL.createObjectURL(blob);
+
+                let link = document.querySelector('#manifest-link');
+                if (!link) {
+                    link = document.createElement('link');
+                    link.id = 'manifest-link';
+                    link.rel = 'manifest';
+                    document.head.appendChild(link);
+                }
+                link.href = manifestURL;
+
+                // Set favicon dynamic
+                let iconLink = document.querySelector("link[rel~='icon']");
+                if (!iconLink) {
+                    iconLink = document.createElement('link');
+                    iconLink.rel = 'icon';
+                    document.head.appendChild(iconLink);
+                }
+                iconLink.href = PWA.getIconUrl();
+            },
+
+            setupServiceWorker: () => {
+                // Di project asli, kode dalam string `swCode` ini harusnya ada di file 'sw.js'
+                if ('serviceWorker' in navigator) {
+                    const swCode = `
+                        const CACHE_NAME = 'studentspace-v1';
+                        const urlsToCache = [
+                            './',
+                            './index.html',
+                            'https://cdn.tailwindcss.com',
+                            'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css',
+                            'https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap'
+                        ];
+
+                        self.addEventListener('install', event => {
+                            self.skipWaiting();
+                            event.waitUntil(
+                                caches.open(CACHE_NAME)
+                                .then(cache => cache.addAll(urlsToCache))
+                                .catch(err => console.log('Cache error', err))
+                            );
+                        });
+
+                        self.addEventListener('fetch', event => {
+                            event.respondWith(
+                                caches.match(event.request)
+                                .then(response => {
+                                    if (response) return response;
+                                    return fetch(event.request);
+                                })
+                            );
+                        });
+                        
+                        self.addEventListener('activate', event => {
+                            self.clients.claim();
+                        });
+                    `;
+
+                    const blob = new Blob([swCode], { type: 'text/javascript' });
+                    const swUrl = URL.createObjectURL(blob);
+
+                    navigator.serviceWorker.register(swUrl)
+                        .then(registration => console.log('SW Registered'))
+                        .catch(err => console.log('SW Failed', err));
+                }
+            }
+        };
+
+        /**
+         * ==========================================
+         * BAGIAN 1: UTILS
+         * Pisahkan ke file 'js/utils.js'
+         * ==========================================
+         */
         const Utils = {
             formatDate: (dateString) => {
                 if (!dateString) return '-';
@@ -89,6 +226,12 @@
                 if (!dateString) return '-';
                 const date = new Date(dateString);
                 return `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}/${date.getFullYear()} ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+            },
+            toLocalYyyyMmDd: (date) => {
+                const year = date.getFullYear();
+                const month = String(date.getMonth() + 1).padStart(2, '0');
+                const day = String(date.getDate()).padStart(2, '0');
+                return `${year}-${month}-${day}`;
             },
             toInputDateTime: (dateString) => {
                 if (!dateString) return '';
@@ -115,6 +258,7 @@
         /**
          * ==========================================
          * BAGIAN 2: DATA ACCESS LAYER (DATABASE)
+         * Pisahkan ke file 'js/database.js'
          * ==========================================
          */
         class DatabaseProvider {
@@ -124,7 +268,7 @@
 
             async connect() {
                 return new Promise((resolve, reject) => {
-                    const request = indexedDB.open(DB_NAME, DB_VERSION);
+                    const request = indexedDB.open(APP_CONFIG.dbName, APP_CONFIG.dbVersion);
 
                     request.onupgradeneeded = (event) => {
                         const db = event.target.result;
@@ -249,6 +393,7 @@
         /**
          * ==========================================
          * BAGIAN 3: SERVICE LAYER (LOGIC)
+         * Pisahkan ke file 'js/services.js'
          * ==========================================
          */
 
@@ -321,7 +466,8 @@
 
         /**
          * ==========================================
-         * BAGIAN 4: UI / VIEW LAYER
+         * BAGIAN 4: UI / VIEW LAYER (CONTROLLER)
+         * Pisahkan ke file 'js/app.js'
          * ==========================================
          */
         const App = {
@@ -351,7 +497,7 @@
                     <header class="bg-white shadow z-10 flex-none">
                         <div class="max-w-7xl mx-auto px-4 py-3 flex justify-between items-center">
                             <div class="flex items-center gap-2">
-                                <i class="fas fa-graduation-cap text-primary text-2xl"></i>
+                                <img src="images/icon.png" alt="App Logo" class="w-10 h-10 rounded-md object-cover shadow-sm">
                                 <div class="font-bold text-xl text-primary tracking-tight">StudentSpace</div>
                             </div>
                             <div class="flex items-center gap-3">
@@ -618,7 +764,7 @@
                 calHtml += `<div class="grid grid-cols-1 md:grid-cols-7 gap-4 auto-rows-min">`;
 
                 weekDates.forEach((date, index) => {
-                    const dateStr = date.toISOString().split('T')[0];
+                    const dateStr = Utils.toLocalYyyyMmDd(date);
                     const isToday = date.toDateString() === new Date().toDateString();
 
                     const dayEvents = events.filter(e => {
@@ -1221,7 +1367,10 @@
         };
 
         // Start App
-        document.addEventListener('DOMContentLoaded', App.init);
+        document.addEventListener('DOMContentLoaded', () => {
+            PWA.init(); // Initialize PWA
+            App.init(); // Initialize App
+        });
 
     </script>
 </body>
