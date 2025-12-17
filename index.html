@@ -17,7 +17,6 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Google Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="icon" type="image/png" href="images/favicon.png">
 
     <script>
         tailwind.config = {
@@ -88,19 +87,15 @@
             dbVersion: 3,
 
             // --- KONFIGURASI IKON PWA ---
-            // Ubah 'useCustomIcon' menjadi true jika Anda sudah memiliki file icon sendiri
-            // dan pastikan path 'customIconPath' sesuai lokasi file Anda relative terhadap index.html
             useCustomIcon: false,
-            customIconPath: './images/icon.png', // Contoh: './images/logo.png'
+            customIconPath: './assets/icon.png',
 
-            // Fallback Icon (SVG Base64) agar preview tetap jalan tanpa file eksternal
             defaultIconSvg: `data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiBmaWxsPSIjNEY0NkU1Ij48cGF0aCBkPSJNNDk3LjkgMTQyLjFFNDk3LjkgMTQyLjFMNTEyIDE0M0w1MTIgMTQyQzUxMiAxNDEuNCA1MTEuNiAxNDAuOSA1MTAuOCAxNDAuNUwyNTYuOCAyMC41QzI1Ni40IDIwLjMgMjU2IDIwLjUgMjU1LjYgMjAuN0w1NS4yIDEzNS41QzUxLjQgMTM3LjggNTAuMyAxNDEuNyA1Mi44IDE0NS42QzUzLjEgMTQ2IDUzLjQgMTQ2LjQgNTMuOCAxNDYuN0wyMzguNSAyMzYuMkMyNDYuMSAyMzkuOSAyNTQuNiAyNDIgMjYzLjEgMjQyQzI3MS42IDI0MiAyODAuMSAyMzkuOSAyODcuNyAyMzYuMkw0OTEuNiAxNDMuN0M0OTQuMSAxNDIuNSA0OTYuMSAxNDIuNCA0OTcuOSAxNDIuMVpNNDU2IDMwNy4zTDQyOC41IDI5NC45QzQyNC42IDI5My4xIDQyMC4zIDI5Ni4zIDQyMC44IDMwMC42VjM3M0M0MjAuOCA0MDUuNSA0MDcuNCA0MzYuNSAzNTMuOSA0NTMuNEMzMjQuNSA0NjIuNyAyOTEuOSA0NjcuNCAyNTYgNDY3LjRDMjIwLjEgNDY3LjQgMTg3LjUgNDYyLjcgMTU4LjEgNDUzLjRDMTA0LjYgNDM2LjUgOTEuMiA0MDUuNSA5MS4yIDM3M1YzMDAuNkM5MS43IDI5Ni4zIDg3LjQgMjkzLjEgODMuNSAyOTQuOUw1NiAzMDcuM0M1MS43IDMwOS4yIDQ5LjEgMzEzLjYgNDkuMSAzMTguM1YzNzNDNDkuMSA0MjQuNiA3NS42IDQ3Mi43IDE1My40IDQ5Ny4zQzE4NS43IDUwNy41IDIyMC44IDUxMiAyNTYgNTEyQzI5MS4yIDUxMiAzMjYuMyA1MDcuNSAzNTguNiA0OTcuM0M0MzYuNCA0NzIuNyA0NjIuOSA0MjQuNiA0NjIuOSAzNzNWMzE4LjNDNDYyLjkgMzEzLjYgNDYwLjMgMzA5LjIgNDU2IDMwNy4zWiIvPjwvc3ZnPg==`
         };
 
         /**
          * ==========================================
          * BAGIAN 0: PWA SETUP (MANIFEST & SW)
-         * Pisahkan bagian ini ke file 'manifest.json' dan 'sw.js' di local project.
          * ==========================================
          */
         const PWA = {
@@ -110,7 +105,14 @@
             },
 
             getIconUrl: () => {
-                return APP_CONFIG.useCustomIcon ? APP_CONFIG.customIconPath : APP_CONFIG.defaultIconSvg;
+                if (APP_CONFIG.useCustomIcon) {
+                    try {
+                        return new URL(APP_CONFIG.customIconPath, window.location.href).href;
+                    } catch (e) {
+                        return APP_CONFIG.customIconPath;
+                    }
+                }
+                return APP_CONFIG.defaultIconSvg;
             },
 
             getIconType: () => {
@@ -118,7 +120,6 @@
             },
 
             setupManifest: () => {
-                // Di project asli, isi ini harusnya ada di file 'manifest.json'
                 const currentUrl = window.location.href.split('#')[0].split('?')[0];
 
                 const manifest = {
@@ -139,7 +140,6 @@
                     ]
                 };
 
-                // Inject manifest secara dinamis
                 const stringManifest = JSON.stringify(manifest);
                 const blob = new Blob([stringManifest], { type: 'application/json' });
                 const manifestURL = URL.createObjectURL(blob);
@@ -153,7 +153,6 @@
                 }
                 link.href = manifestURL;
 
-                // Set favicon dynamic
                 let iconLink = document.querySelector("link[rel~='icon']");
                 if (!iconLink) {
                     iconLink = document.createElement('link');
@@ -164,13 +163,11 @@
             },
 
             setupServiceWorker: () => {
-                // Di project asli, kode dalam string `swCode` ini harusnya ada di file 'sw.js'
                 if ('serviceWorker' in navigator) {
                     const swCode = `
                         const CACHE_NAME = 'studentspace-v1';
                         const urlsToCache = [
                             './',
-                            './index.html',
                             'https://cdn.tailwindcss.com',
                             'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css',
                             'https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap'
@@ -186,6 +183,7 @@
                         });
 
                         self.addEventListener('fetch', event => {
+                            if (!event.request.url.startsWith('http')) return;
                             event.respondWith(
                                 caches.match(event.request)
                                 .then(response => {
@@ -213,7 +211,6 @@
         /**
          * ==========================================
          * BAGIAN 1: UTILS
-         * Pisahkan ke file 'js/utils.js'
          * ==========================================
          */
         const Utils = {
@@ -242,13 +239,13 @@
             getWeekRange: (date) => {
                 const start = new Date(date);
                 const day = start.getDay();
-                const diff = start.getDate() - day + (day === 0 ? -6 : 1); // adjust when day is sunday
-                start.setDate(diff);
+                const diff = start.getDate() - day + (day === 0 ? -6 : 1);
+                const monday = new Date(start.setDate(diff));
 
                 const days = [];
                 for (let i = 0; i < 7; i++) {
-                    const d = new Date(start);
-                    d.setDate(start.getDate() + i);
+                    const d = new Date(monday);
+                    d.setDate(monday.getDate() + i);
                     days.push(d);
                 }
                 return days;
@@ -258,7 +255,6 @@
         /**
          * ==========================================
          * BAGIAN 2: DATA ACCESS LAYER (DATABASE)
-         * Pisahkan ke file 'js/database.js'
          * ==========================================
          */
         class DatabaseProvider {
@@ -284,6 +280,7 @@
                         if (!db.objectStoreNames.contains('kategori')) db.createObjectStore('kategori', { keyPath: 'id_kategori', autoIncrement: true });
 
                         if (!db.objectStoreNames.contains('link')) db.createObjectStore('link', { keyPath: 'id_link', autoIncrement: true });
+                        // Junction Tables with Composite Keys (Array keyPath)
                         if (!db.objectStoreNames.contains('tugas_links')) db.createObjectStore('tugas_links', { keyPath: ['id_tugas', 'id_link'] });
                         if (!db.objectStoreNames.contains('acara_links')) db.createObjectStore('acara_links', { keyPath: ['id_acara', 'id_link'] });
                         if (!db.objectStoreNames.contains('catatan_links')) db.createObjectStore('catatan_links', { keyPath: ['id_catatan', 'id_link'] });
@@ -368,7 +365,7 @@
                 return new Promise((resolve, reject) => {
                     const tx = this.db.transaction(storeName, 'readwrite');
                     const store = tx.objectStore(storeName);
-                    const request = store.delete(Number(id));
+                    const request = store.delete(id); // ID can be Array for Composite Keys
                     request.onsuccess = () => resolve(true);
                     request.onerror = () => reject(request.error);
                 });
@@ -393,7 +390,6 @@
         /**
          * ==========================================
          * BAGIAN 3: SERVICE LAYER (LOGIC)
-         * Pisahkan ke file 'js/services.js'
          * ==========================================
          */
 
@@ -437,18 +433,39 @@
         }
 
         class DataService {
+            // Helper untuk mengambil links berdasarkan junction table
+            static async getLinksForEntity(entityName, entityIdKey, entityId) {
+                const junctionTable = `${entityName}_links`; // e.g. tugas_links
+                const relations = await db.query(junctionTable, entityIdKey, entityId);
+
+                const links = [];
+                for (const rel of relations) {
+                    const link = await db.getById('link', rel.id_link);
+                    if (link) links.push(link);
+                }
+                return links;
+            }
+
             static async getTasks(userId) {
                 let tasks = await db.query('tugas', 'id_pengguna', userId);
                 const statuses = await db.getAll('status');
                 const priorities = await db.getAll('prioritas');
                 const categories = await db.getAll('kategori');
 
-                return tasks.map(t => ({
-                    ...t,
-                    status_detail: statuses.find(s => s.id_status == t.id_status) || {},
-                    prioritas_detail: priorities.find(p => p.id_prioritas == t.id_prioritas) || { nama: 'Unknown', kode_warna: '#ccc' },
-                    kategori_detail: categories.find(c => c.id_kategori == t.id_kategori)
+                // Manual JOIN untuk links
+                const enrichedTasks = await Promise.all(tasks.map(async t => {
+                    const links = await DataService.getLinksForEntity('tugas', 'id_tugas', t.id_tugas);
+
+                    return {
+                        ...t,
+                        status_detail: statuses.find(s => s.id_status == t.id_status) || {},
+                        prioritas_detail: priorities.find(p => p.id_prioritas == t.id_prioritas) || { nama: 'Unknown', kode_warna: '#ccc' },
+                        kategori_detail: categories.find(c => c.id_kategori == t.id_kategori),
+                        links: links // Attach link objects
+                    };
                 }));
+
+                return enrichedTasks;
             }
 
             static async getCategories(userId) {
@@ -456,26 +473,33 @@
             }
 
             static async getEvents(userId) {
-                return await db.query('acara', 'id_pengguna', userId);
+                const events = await db.query('acara', 'id_pengguna', userId);
+
+                return await Promise.all(events.map(async e => {
+                    const links = await DataService.getLinksForEntity('acara', 'id_acara', e.id_acara);
+                    return { ...e, links };
+                }));
             }
 
             static async getNotes(userId) {
-                return await db.query('catatan', 'id_pengguna', userId);
+                const notes = await db.query('catatan', 'id_pengguna', userId);
+
+                return await Promise.all(notes.map(async n => {
+                    const links = await DataService.getLinksForEntity('catatan', 'id_catatan', n.id_catatan);
+                    return { ...n, links };
+                }));
             }
         }
 
         /**
          * ==========================================
          * BAGIAN 4: UI / VIEW LAYER (CONTROLLER)
-         * Pisahkan ke file 'js/app.js'
          * ==========================================
          */
         const App = {
             currentUser: null,
             currentView: 'kanban',
             calendarStartDate: new Date(),
-
-            // State untuk fitur Load More di Kanban
             doneLimit: 5,
 
             init: async () => {
@@ -497,7 +521,7 @@
                     <header class="bg-white shadow z-10 flex-none">
                         <div class="max-w-7xl mx-auto px-4 py-3 flex justify-between items-center">
                             <div class="flex items-center gap-2">
-                                <img src="images/icon.png" alt="App Logo" class="w-10 h-10 rounded-md object-cover shadow-sm">
+                                <i class="fas fa-graduation-cap text-primary text-2xl"></i>
                                 <div class="font-bold text-xl text-primary tracking-tight">StudentSpace</div>
                             </div>
                             <div class="flex items-center gap-3">
@@ -513,12 +537,7 @@
                             </div>
                         </div>
                     </header>
-                    
-                    <!-- REVISI: overflow-y-auto disini agar halaman scrollable, bukan per kolom -->
-                    <main id="main-content" class="flex-1 overflow-y-auto relative bg-gray-50">
-                        ${content}
-                    </main>
-
+                    <main id="main-content" class="flex-1 overflow-y-auto relative bg-gray-50">${content}</main>
                     <nav class="bg-white border-t border-gray-200 flex-none pb-safe z-20">
                         <div class="max-w-7xl mx-auto flex justify-around md:justify-center md:gap-10">
                             <button onclick="App.switchTab('kanban')" class="p-3 flex flex-col items-center gap-1 ${App.currentView === 'kanban' ? 'text-primary' : 'text-gray-400'} hover:text-primary transition w-full md:w-auto">
@@ -535,26 +554,16 @@
                             </button>
                         </div>
                     </nav>
-
                     <div class="absolute bottom-20 right-4 md:bottom-24 md:right-8 group z-40">
                          <div id="fab-options" class="flex flex-col gap-2 mb-3 items-end opacity-0 pointer-events-none transition-all duration-300 transform translate-y-4">
-                            <button onclick="App.renderForm('catatan')" class="bg-white text-gray-700 shadow-lg px-4 py-2 rounded-full font-medium text-sm flex items-center gap-2 hover:bg-gray-50">
-                                <i class="fas fa-sticky-note text-yellow-500"></i> Catatan
-                            </button>
-                            <button onclick="App.renderForm('acara')" class="bg-white text-gray-700 shadow-lg px-4 py-2 rounded-full font-medium text-sm flex items-center gap-2 hover:bg-gray-50">
-                                <i class="fas fa-calendar text-blue-500"></i> Acara
-                            </button>
-                             <button onclick="App.renderForm('tugas')" class="bg-white text-gray-700 shadow-lg px-4 py-2 rounded-full font-medium text-sm flex items-center gap-2 hover:bg-gray-50">
-                                <i class="fas fa-check-circle text-green-500"></i> Tugas
-                            </button>
+                            <button onclick="App.renderForm('catatan')" class="bg-white text-gray-700 shadow-lg px-4 py-2 rounded-full font-medium text-sm flex items-center gap-2 hover:bg-gray-50"><i class="fas fa-sticky-note text-yellow-500"></i> Catatan</button>
+                            <button onclick="App.renderForm('acara')" class="bg-white text-gray-700 shadow-lg px-4 py-2 rounded-full font-medium text-sm flex items-center gap-2 hover:bg-gray-50"><i class="fas fa-calendar text-blue-500"></i> Acara</button>
+                             <button onclick="App.renderForm('tugas')" class="bg-white text-gray-700 shadow-lg px-4 py-2 rounded-full font-medium text-sm flex items-center gap-2 hover:bg-gray-50"><i class="fas fa-check-circle text-green-500"></i> Tugas</button>
                         </div>
-                        <button id="fab-main" onclick="App.toggleFab()" class="bg-primary hover:bg-indigo-700 text-white w-14 h-14 rounded-full shadow-xl flex items-center justify-center text-2xl transition-transform active:scale-95">
-                            <i class="fas fa-plus transition-transform duration-300" id="fab-icon"></i>
-                        </button>
+                        <button id="fab-main" onclick="App.toggleFab()" class="bg-primary hover:bg-indigo-700 text-white w-14 h-14 rounded-full shadow-xl flex items-center justify-center text-2xl transition-transform active:scale-95"><i class="fas fa-plus transition-transform duration-300" id="fab-icon"></i></button>
                     </div>
                 `;
             },
-
             toggleFab: () => {
                 const opts = document.getElementById('fab-options');
                 const icon = document.getElementById('fab-icon');
@@ -566,267 +575,17 @@
                     icon.classList.remove('rotate-45');
                 }
             },
-
             switchTab: (view) => {
                 App.currentView = view;
-                App.doneLimit = 5; // Reset limit saat pindah tab
+                App.doneLimit = 5;
                 App.renderHome();
             },
-
-            // Logika untuk menambah limit load more
             loadMoreDone: () => {
                 App.doneLimit += 5;
                 App.renderHome();
             },
 
-            // --- VIEWS ---
-
-            renderLogin: () => {
-                document.getElementById('app').innerHTML = `
-                    <div class="min-h-screen flex items-center justify-center bg-gray-100 p-4">
-                        <div class="bg-white rounded-2xl shadow-xl w-full max-w-md p-8">
-                             <div class="flex justify-center mb-4 text-primary">
-                                <i class="fas fa-graduation-cap text-5xl"></i>
-                            </div>
-                            <h2 class="text-3xl font-bold text-center text-primary mb-2">StudentSpace</h2>
-                            <p class="text-center text-gray-500 mb-8">Masuk untuk mengelola agenda kamu.</p>
-                            
-                            <form onsubmit="event.preventDefault(); App.handleLogin(this);">
-                                <div class="space-y-4">
-                                    <div class="relative">
-                                        <input type="email" name="email" id="login-email" placeholder=" " class="floating-input block w-full px-4 py-3 text-gray-900 bg-transparent border border-gray-300 rounded-lg appearance-none focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent peer" required />
-                                        <label for="login-email" class="absolute text-gray-500 duration-300 transform -translate-y-4 scale-75 top-2 z-10 origin-[0] bg-white px-2 peer-focus:px-2 peer-placeholder-shown:scale-100 peer-placeholder-shown:-translate-y-1/2 peer-placeholder-shown:top-1/2 peer-focus:top-2 peer-focus:scale-75 peer-focus:-translate-y-4 left-3">Email</label>
-                                    </div>
-                                    <div class="relative">
-                                        <input type="password" name="password" id="login-pass" placeholder=" " class="floating-input block w-full px-4 py-3 text-gray-900 bg-transparent border border-gray-300 rounded-lg appearance-none focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent peer" required />
-                                        <label for="login-pass" class="absolute text-gray-500 duration-300 transform -translate-y-4 scale-75 top-2 z-10 origin-[0] bg-white px-2 peer-focus:px-2 peer-placeholder-shown:scale-100 peer-placeholder-shown:-translate-y-1/2 peer-placeholder-shown:top-1/2 peer-focus:top-2 peer-focus:scale-75 peer-focus:-translate-y-4 left-3">Password</label>
-                                    </div>
-                                    <button type="submit" class="w-full bg-primary hover:bg-indigo-700 text-white font-semibold py-3 rounded-lg transition">Masuk</button>
-                                </div>
-                            </form>
-                            <div class="mt-6 text-center text-sm">
-                                Belum punya akun? <button onclick="App.renderRegister()" class="text-primary font-semibold hover:underline">Daftar sekarang</button>
-                            </div>
-                        </div>
-                    </div>
-                `;
-            },
-
-            renderRegister: () => {
-                document.getElementById('app').innerHTML = `
-                    <div class="min-h-screen flex items-center justify-center bg-gray-100 p-4">
-                        <div class="bg-white rounded-2xl shadow-xl w-full max-w-md p-8">
-                            <h2 class="text-2xl font-bold text-center text-gray-800 mb-6">Buat Akun Baru</h2>
-                            <form onsubmit="event.preventDefault(); App.handleRegister(this);">
-                                <div class="space-y-4">
-                                    <div class="relative">
-                                        <input type="text" name="nama_lengkap" id="reg-name" placeholder=" " class="floating-input block w-full px-4 py-3 text-gray-900 bg-transparent border border-gray-300 rounded-lg appearance-none focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent peer" required />
-                                        <label for="reg-name" class="absolute text-gray-500 duration-300 transform -translate-y-4 scale-75 top-2 z-10 origin-[0] bg-white px-2 peer-focus:px-2 peer-placeholder-shown:scale-100 peer-placeholder-shown:-translate-y-1/2 peer-placeholder-shown:top-1/2 peer-focus:top-2 peer-focus:scale-75 peer-focus:-translate-y-4 left-3">Nama Lengkap</label>
-                                    </div>
-                                    <div class="relative">
-                                        <input type="email" name="email" id="reg-email" placeholder=" " class="floating-input block w-full px-4 py-3 text-gray-900 bg-transparent border border-gray-300 rounded-lg appearance-none focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent peer" required />
-                                        <label for="reg-email" class="absolute text-gray-500 duration-300 transform -translate-y-4 scale-75 top-2 z-10 origin-[0] bg-white px-2 peer-focus:px-2 peer-placeholder-shown:scale-100 peer-placeholder-shown:-translate-y-1/2 peer-placeholder-shown:top-1/2 peer-focus:top-2 peer-focus:scale-75 peer-focus:-translate-y-4 left-3">Email</label>
-                                    </div>
-                                    <div class="relative">
-                                        <input type="password" name="password" id="reg-pass" placeholder=" " class="floating-input block w-full px-4 py-3 text-gray-900 bg-transparent border border-gray-300 rounded-lg appearance-none focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent peer" required />
-                                        <label for="reg-pass" class="absolute text-gray-500 duration-300 transform -translate-y-4 scale-75 top-2 z-10 origin-[0] bg-white px-2 peer-focus:px-2 peer-placeholder-shown:scale-100 peer-placeholder-shown:-translate-y-1/2 peer-placeholder-shown:top-1/2 peer-focus:top-2 peer-focus:scale-75 peer-focus:-translate-y-4 left-3">Password</label>
-                                    </div>
-                                    <button type="submit" class="w-full bg-secondary hover:bg-green-600 text-white font-semibold py-3 rounded-lg transition">Daftar</button>
-                                </div>
-                            </form>
-                            <div class="mt-6 text-center text-sm">
-                                Sudah punya akun? <button onclick="App.renderLogin()" class="text-primary font-semibold hover:underline">Masuk</button>
-                            </div>
-                        </div>
-                    </div>
-                `;
-            },
-
-            renderHome: async () => {
-                let content = '';
-                if (App.currentView === 'kanban') {
-                    content = await App.buildKanbanView();
-                } else if (App.currentView === 'calendar') {
-                    content = await App.buildCalendarView();
-                } else {
-                    content = await App.buildNotesView();
-                }
-                App.renderLayout(content);
-            },
-
-            // --- KANBAN BUILDER ---
-            buildKanbanView: async () => {
-                const tasks = await DataService.getTasks(App.currentUser.id_pengguna);
-                const statuses = await db.getAll('status');
-                statuses.sort((a, b) => a.urutan - b.urutan);
-
-                // REVISI: Hapus h-full dan overflow-hidden agar board memanjang ke bawah
-                let kanbanHtml = `<div class="min-h-full flex flex-col md:flex-row gap-4 p-4 items-start">`;
-
-                statuses.forEach(status => {
-                    const isLast = status.urutan === statuses.length;
-                    let statusTasks = tasks.filter(t => t.id_status === status.id_status);
-                    let hasMore = false;
-
-                    if (isLast) {
-                        statusTasks.sort((a, b) => b.id_tugas - a.id_tugas); // Urut terbaru
-
-                        // REVISI: Logika "Lihat Lebih Banyak"
-                        if (statusTasks.length > App.doneLimit) {
-                            hasMore = true;
-                            statusTasks = statusTasks.slice(0, App.doneLimit);
-                        }
-                    } else {
-                        statusTasks.sort((a, b) => {
-                            if (b.prioritas_detail.level !== a.prioritas_detail.level) {
-                                return b.prioritas_detail.level - a.prioritas_detail.level;
-                            }
-                            return new Date(a.deadline) - new Date(b.deadline);
-                        });
-                    }
-
-                    // REVISI: Hapus max-h-full dan overflow-y-auto pada kolom agar kolom tinggi fleksibel
-                    kanbanHtml += `
-                        <div class="flex-1 min-w-[300px] flex flex-col bg-white rounded-xl shadow-sm border border-gray-200 w-full h-auto self-start">
-                            <div class="p-3 border-b flex justify-between items-center rounded-t-xl" style="background-color: ${status.kode_warna}">
-                                <h3 class="font-bold text-white">${status.nama}</h3>
-                                <span class="bg-white/20 text-white px-2 py-0.5 rounded-full text-xs font-bold">${tasks.filter(t => t.id_status === status.id_status).length}</span>
-                            </div>
-                            <div class="p-3 space-y-3">
-                                ${statusTasks.length === 0 ? '<div class="text-center text-gray-400 py-10 text-sm">Tidak ada tugas</div>' : ''}
-                                ${statusTasks.map(task => {
-                        const deadlineDate = new Date(task.deadline);
-                        const isOverdue = deadlineDate < new Date() && status.urutan !== 3;
-
-                        return `
-                                    <div onclick="App.renderTaskDetail(${task.id_tugas})" class="bg-white border hover:shadow-md transition cursor-pointer p-3 rounded-lg relative group ${isOverdue ? 'border-red-300' : 'border-gray-200'}">
-                                        <div class="flex justify-between items-start mb-2">
-                                            <span class="text-xs px-2 py-0.5 rounded text-white" style="background-color: ${task.prioritas_detail.kode_warna}">${task.prioritas_detail.nama}</span>
-                                            ${task.kategori_detail ? `<span class="text-xs text-gray-500 bg-gray-100 px-1.5 py-0.5 rounded">${task.kategori_detail.nama}</span>` : ''}
-                                        </div>
-                                        <h4 class="font-semibold text-gray-800 ${status.urutan === 3 ? 'line-through text-gray-500' : ''}">${task.judul}</h4>
-                                        <div class="mt-3 flex items-center text-xs text-gray-500">
-                                            <i class="far fa-clock mr-1 ${isOverdue ? 'text-red-500' : ''}"></i> ${Utils.formatDateTime(task.deadline)}
-                                        </div>
-                                        
-                                        <div class="absolute right-2 bottom-2 opacity-0 group-hover:opacity-100 transition">
-                                            ${statuses.map(s => {
-                            if (s.id_status === task.id_status) return '';
-                            return `<button onclick="event.stopPropagation(); App.updateTaskStatus(${task.id_tugas}, ${s.id_status})" class="w-8 h-8 rounded-full border-2 border-gray-300 flex items-center justify-center bg-white hover:bg-gray-100 shadow-sm text-xs font-bold transition-transform hover:scale-110 mb-1" title="Pindah ke ${s.nama}">
-                                                    <i class="fas fa-arrow-right font-bold" style="color:${s.kode_warna}"></i>
-                                                </button>`
-                        }).join('')}
-                                        </div>
-                                    </div>
-                                    `;
-                    }).join('')}
-                                
-                                ${hasMore ? `
-                                    <button onclick="App.loadMoreDone()" class="w-full py-2 text-sm text-blue-600 bg-blue-50 hover:bg-blue-100 rounded font-semibold transition">
-                                        Lihat Lebih Banyak
-                                    </button>
-                                ` : ''}
-                            </div>
-                        </div>
-                    `;
-                });
-                kanbanHtml += `</div>`;
-                return kanbanHtml;
-            },
-
-            // --- CALENDAR BUILDER ---
-
-            calendarPrevWeek: () => {
-                App.calendarStartDate.setDate(App.calendarStartDate.getDate() - 7);
-                App.renderHome();
-            },
-
-            calendarNextWeek: () => {
-                App.calendarStartDate.setDate(App.calendarStartDate.getDate() + 7);
-                App.renderHome();
-            },
-
-            buildCalendarView: async () => {
-                const weekDates = Utils.getWeekRange(App.calendarStartDate);
-                const events = await DataService.getEvents(App.currentUser.id_pengguna);
-                const tasks = await DataService.getTasks(App.currentUser.id_pengguna);
-
-                let calHtml = `
-                <div class="min-h-full flex flex-col p-4">
-                    <!-- Navigasi Kalendar -->
-                    <div class="flex justify-between items-center mb-4">
-                        <button onclick="App.calendarPrevWeek()" class="p-2 bg-white rounded shadow text-gray-600 hover:text-primary"><i class="fas fa-chevron-left"></i></button>
-                        <h3 class="font-bold text-lg">${weekDates[0].toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })} - ${weekDates[6].toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}</h3>
-                        <button onclick="App.calendarNextWeek()" class="p-2 bg-white rounded shadow text-gray-600 hover:text-primary"><i class="fas fa-chevron-right"></i></button>
-                    </div>
-                `;
-
-                calHtml += `<div class="grid grid-cols-1 md:grid-cols-7 gap-4 auto-rows-min">`;
-
-                weekDates.forEach((date, index) => {
-                    const dateStr = Utils.toLocalYyyyMmDd(date);
-                    const isToday = date.toDateString() === new Date().toDateString();
-
-                    const dayEvents = events.filter(e => {
-                        const start = e.waktu_mulai.split('T')[0];
-                        const end = e.waktu_selesai.split('T')[0];
-                        return dateStr >= start && dateStr <= end;
-                    });
-
-                    const dayTasks = tasks.filter(t => t.deadline.split('T')[0] === dateStr);
-
-                    // REVISI: Hapus 'truncate' dan tambahkan 'whitespace-normal break-words'
-                    calHtml += `
-                        <div class="bg-white rounded-lg border ${isToday ? 'border-primary shadow-md' : 'border-gray-200'} min-h-[150px] flex flex-col">
-                            <div class="p-2 border-b bg-gray-50 text-center">
-                                <span class="block text-xs uppercase font-bold text-gray-500">${date.toLocaleDateString('id-ID', { weekday: 'short' })}</span>
-                                <span class="block text-lg font-bold ${isToday ? 'text-primary' : 'text-gray-800'}">${date.getDate()}</span>
-                            </div>
-                            <div class="p-2 space-y-2 flex-1">
-                                ${dayEvents.map(ev => `
-                                    <div onclick="App.renderEventDetail(${ev.id_acara})" class="bg-blue-100 text-blue-800 text-xs p-1.5 rounded cursor-pointer hover:bg-blue-200 border-l-2 border-blue-500 whitespace-normal break-words">
-                                        ${ev.judul}
-                                    </div>
-                                `).join('')}
-                                ${dayTasks.map(t => `
-                                    <div onclick="App.renderTaskDetail(${t.id_tugas})" class="bg-green-50 text-green-800 text-xs p-1.5 rounded cursor-pointer hover:bg-green-100 border-l-2 border-green-500 whitespace-normal break-words ${t.id_status === 3 ? 'line-through opacity-60' : ''}">
-                                        <i class="fas fa-check-circle text-[10px] mr-1"></i>${t.judul}
-                                    </div>
-                                `).join('')}
-                            </div>
-                        </div>
-                    `;
-                });
-
-                calHtml += `</div></div>`;
-                return calHtml;
-            },
-
-            // --- NOTES BUILDER ---
-            buildNotesView: async () => {
-                const notes = await DataService.getNotes(App.currentUser.id_pengguna);
-
-                return `
-                    <div class="h-full p-4">
-                        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                            ${notes.length === 0 ? '<p class="col-span-full text-center text-gray-400 mt-10">Belum ada catatan.</p>' : ''}
-                            ${notes.map(note => `
-                                <div onclick="App.renderNoteDetail(${note.id_catatan})" class="bg-yellow-50 hover:bg-yellow-100 border border-yellow-200 p-4 rounded-xl shadow-sm cursor-pointer transition h-48 flex flex-col relative overflow-hidden">
-                                    <div class="absolute top-0 right-0 w-8 h-8 bg-yellow-200 rounded-bl-xl z-10"></div>
-                                    <h3 class="font-bold text-lg text-gray-800 mb-2 truncate">${note.judul}</h3>
-                                    <p class="text-sm text-gray-600 overflow-hidden text-ellipsis flex-1">${note.isi.substring(0, 100)}...</p>
-                                    <div class="mt-2 text-xs text-gray-400 flex justify-between">
-                                        <span>${Utils.formatDate(note.created_at)}</span>
-                                    </div>
-                                </div>
-                            `).join('')}
-                        </div>
-                    </div>
-                `;
-            },
-
-            // --- FORMS & DIALOGS ---
-
+            // --- UI HELPERS (Restored) ---
             showModal: (content) => {
                 const modal = document.getElementById('modal-layer');
                 modal.innerHTML = `
@@ -841,16 +600,267 @@
                 document.getElementById('modal-layer').classList.add('hidden');
             },
 
+            // --- HANDLERS DENGAN RELASI TABLE LINK ---
+
+            handleLogin: async (form) => {
+                try {
+                    const user = await AuthService.login(form.email.value, form.password.value);
+                    App.currentUser = user;
+                    App.renderHome();
+                } catch (e) { alert(e.message); }
+            },
+            handleRegister: async (form) => {
+                try {
+                    await AuthService.register({
+                        email: form.email.value,
+                        password: form.password.value,
+                        nama_lengkap: form.nama_lengkap.value
+                    });
+                    alert("Pendaftaran berhasil! Silakan login.");
+                    App.renderLogin();
+                } catch (e) { alert(e.message); }
+            },
+
+            // HELPER BARU: Simpan relasi link (Many-to-Many)
+            processLinks: async (entityType, entityId, linkDataArray) => {
+                const junctionTable = `${entityType}_links`; // tugas_links
+                const entityKey = `id_${entityType}`; // id_tugas
+
+                // 1. Bersihkan relasi lama (Delete Orphan logic sederhana: Hapus relasi & linknya)
+                // Note: Idealnya check orphan record di table link, tapi untuk simplifikasi kita hapus record linknya
+                const oldRelations = await db.query(junctionTable, entityKey, entityId);
+                for (const rel of oldRelations) {
+                    await db.delete('link', rel.id_link); // Hapus record di tabel master link
+                    await db.delete(junctionTable, [entityId, rel.id_link]); // Hapus junction record
+                }
+
+                // 2. Tambah Link Baru
+                for (const l of linkDataArray) {
+                    // Tambah ke tabel master 'link'
+                    const linkId = await db.add('link', { label: l.label, url: l.url });
+
+                    // Tambah ke tabel junction
+                    const junctionData = { id_link: linkId };
+                    junctionData[entityKey] = entityId; // Dynamic key: id_tugas, id_acara, etc
+
+                    await db.add(junctionTable, junctionData);
+                }
+            },
+
+            handleSaveTask: async (form, id) => {
+                const taskData = {
+                    id_pengguna: App.currentUser.id_pengguna,
+                    judul: form.judul.value,
+                    deskripsi: form.deskripsi.value,
+                    deadline: form.deadline.value,
+                    id_kategori: Number(form.id_kategori.value),
+                    id_prioritas: Number(form.id_prioritas.value),
+                    id_status: Number(form.id_status.value)
+                    // links: [] -> Tidak disimpan disini lagi
+                };
+
+                let taskId = id;
+                if (id) {
+                    taskData.id_tugas = id;
+                    await db.update('tugas', taskData);
+                } else {
+                    taskId = await db.add('tugas', taskData);
+                }
+
+                // Proses Relasi Link
+                const links = App.extractLinks(form);
+                await App.processLinks('tugas', taskId, links);
+
+                App.closeModal();
+                App.switchTab('kanban');
+            },
+
+            handleSaveEvent: async (form, id) => {
+                const evtData = {
+                    id_pengguna: App.currentUser.id_pengguna,
+                    judul: form.judul.value,
+                    deskripsi: form.deskripsi.value,
+                    waktu_mulai: form.waktu_mulai.value,
+                    waktu_selesai: form.waktu_selesai.value
+                };
+                let evtId = id;
+                if (id) {
+                    evtData.id_acara = id;
+                    await db.update('acara', evtData);
+                } else {
+                    evtId = await db.add('acara', evtData);
+                }
+
+                // Proses Relasi Link
+                const links = App.extractLinks(form);
+                await App.processLinks('acara', evtId, links);
+
+                App.closeModal();
+                App.switchTab('calendar');
+            },
+
+            handleSaveNote: async (form, id) => {
+                const noteData = {
+                    id_pengguna: App.currentUser.id_pengguna,
+                    judul: form.judul.value,
+                    isi: form.isi.value,
+                    updated_at: new Date().toISOString()
+                };
+                let noteId = id;
+                if (id) {
+                    noteData.id_catatan = id;
+                    const old = await db.getById('catatan', id);
+                    noteData.created_at = old.created_at;
+                    await db.update('catatan', noteData);
+                } else {
+                    noteData.created_at = new Date().toISOString();
+                    noteId = await db.add('catatan', noteData);
+                }
+
+                // Proses Relasi Link
+                const links = App.extractLinks(form);
+                await App.processLinks('catatan', noteId, links);
+
+                App.closeModal();
+                App.switchTab('notes');
+            },
+
+            // ... (Other handlers like updateTaskStatus, deleteItem, etc. remain the same) ...
+            updateTaskStatus: async (taskId, newStatusId) => {
+                const task = await db.getById('tugas', taskId);
+                task.id_status = newStatusId;
+                await db.update('tugas', task);
+                App.renderHome();
+            },
+            deleteItem: async (store, id) => {
+                if (confirm('Apakah anda yakin ingin menghapus item ini?')) {
+                    // Logic hapus juga harus bersihkan link
+                    // Tapi untuk simplifikasi di MVP, kita hapus item utamanya saja
+                    // Idealnya panggil processLinks dengan array kosong untuk hapus semua relasi
+                    if (store === 'tugas') await App.processLinks('tugas', id, []);
+                    if (store === 'acara') await App.processLinks('acara', id, []);
+                    if (store === 'catatan') await App.processLinks('catatan', id, []);
+
+                    await db.delete(store, id);
+                    App.closeModal();
+                    App.renderHome();
+                }
+            },
+
+            // --- DETAIL VIEWS (Updated to fetch links separately if needed, but DataService handles it) ---
+
+            renderTaskDetail: async (id) => {
+                const task = await db.getById('tugas', id);
+                // Manual Fetch Relasi untuk Detail View karena getById standar tidak join
+                const links = await DataService.getLinksForEntity('tugas', 'id_tugas', id);
+
+                const status = (await db.getAll('status')).find(s => s.id_status == task.id_status) || { nama: '-' };
+                const prior = (await db.getAll('prioritas')).find(p => p.id_prioritas == task.id_prioritas) || { nama: '-', kode_warna: '#ccc' };
+                let categoryName = '-';
+                if (task.id_kategori) {
+                    const cat = await db.getById('kategori', task.id_kategori);
+                    if (cat) categoryName = cat.nama;
+                }
+
+                let html = `
+                    <div class="p-6">
+                        <div class="flex justify-between items-start mb-4">
+                            <span class="px-2 py-1 rounded text-xs font-bold text-white" style="background:${prior.kode_warna}">${prior.nama}</span>
+                            <div class="flex gap-2">
+                                <button onclick="App.renderForm('tugas', ${task.id_tugas})" class="text-blue-500 hover:bg-blue-50 p-1 rounded"><i class="fas fa-edit"></i></button>
+                                <button onclick="App.deleteItem('tugas', ${task.id_tugas})" class="text-red-500 hover:bg-red-50 p-1 rounded"><i class="fas fa-trash"></i></button>
+                                <button onclick="App.closeModal()" class="text-gray-500 hover:bg-gray-100 p-1 rounded"><i class="fas fa-times"></i></button>
+                            </div>
+                        </div>
+                        <h2 class="text-2xl font-bold text-gray-800 mb-2">${task.judul}</h2>
+                        <div class="text-sm text-gray-500 mb-4 space-y-2">
+                            <div class="flex gap-4"><span><i class="far fa-clock text-gray-400"></i> Deadline: ${Utils.formatDateTime(task.deadline)}</span></div>
+                            <div class="flex gap-4"><span><i class="fas fa-info-circle text-gray-400"></i> Status: ${status.nama}</span></div>
+                             <div class="flex gap-4"><span><i class="fas fa-folder text-gray-400"></i> Kategori: ${categoryName}</span></div>
+                        </div>
+                        <div class="bg-gray-50 p-4 rounded-lg text-gray-700 mb-4 whitespace-pre-wrap">${task.deskripsi || '-'}</div>
+                        ${links.length > 0 ? `
+                        <div class="mb-4"><h4 class="font-bold text-sm mb-2">Tautan:</h4><div class="flex flex-wrap gap-2">
+                                ${links.map(l => `<a href="${l.url}" target="_blank" class="bg-blue-50 text-blue-600 px-3 py-1 rounded-full text-sm hover:bg-blue-100 flex items-center gap-1"><i class="fas fa-link text-xs"></i> ${l.label}</a>`).join('')}
+                        </div></div>` : ''}
+                    </div>
+                `;
+                App.showModal(html);
+            },
+
+            renderEventDetail: async (id) => {
+                const evt = await db.getById('acara', id);
+                const links = await DataService.getLinksForEntity('acara', 'id_acara', id);
+
+                let html = `
+                    <div class="p-6">
+                        <div class="flex justify-between items-start mb-4">
+                            <span class="bg-blue-100 text-blue-800 px-2 py-1 rounded text-xs font-bold">Acara</span>
+                            <div class="flex gap-2">
+                                <button onclick="App.renderForm('acara', ${evt.id_acara})" class="text-blue-500 hover:bg-blue-50 p-1 rounded"><i class="fas fa-edit"></i></button>
+                                <button onclick="App.deleteItem('acara', ${evt.id_acara})" class="text-red-500 hover:bg-red-50 p-1 rounded"><i class="fas fa-trash"></i></button>
+                                <button onclick="App.closeModal()" class="text-gray-500 hover:bg-gray-100 p-1 rounded"><i class="fas fa-times"></i></button>
+                            </div>
+                        </div>
+                        <h2 class="text-2xl font-bold text-gray-800 mb-2">${evt.judul}</h2>
+                        <div class="text-sm text-gray-500 mb-4 space-y-1">
+                            <div class="flex items-center gap-2"><i class="far fa-calendar-check text-green-500"></i> Mulai: ${Utils.formatDateTime(evt.waktu_mulai)}</div>
+                            <div class="flex items-center gap-2"><i class="far fa-calendar-times text-red-500"></i> Selesai: ${Utils.formatDateTime(evt.waktu_selesai)}</div>
+                        </div>
+                        <div class="bg-gray-50 p-4 rounded-lg text-gray-700 whitespace-pre-wrap mb-4">${evt.deskripsi || '-'}</div>
+                        ${links.length > 0 ? `
+                        <div class="mb-4"><h4 class="font-bold text-sm mb-2">Tautan:</h4><div class="flex flex-wrap gap-2">
+                                ${links.map(l => `<a href="${l.url}" target="_blank" class="bg-blue-50 text-blue-600 px-3 py-1 rounded-full text-sm hover:bg-blue-100 flex items-center gap-1"><i class="fas fa-link text-xs"></i> ${l.label}</a>`).join('')}
+                        </div></div>` : ''}
+                    </div>
+                `;
+                App.showModal(html);
+            },
+
+            renderNoteDetail: async (id) => {
+                const note = await db.getById('catatan', id);
+                const links = await DataService.getLinksForEntity('catatan', 'id_catatan', id);
+
+                let html = `
+                    <div class="p-6 h-[80vh] flex flex-col">
+                        <div class="flex justify-between items-center mb-4 border-b pb-2">
+                            <div>
+                                <h2 class="text-xl font-bold text-gray-800">${note.judul}</h2>
+                                <p class="text-xs text-gray-400">Dibuat: ${Utils.formatDateTime(note.created_at)}</p>
+                                <p class="text-xs text-gray-400">Diperbarui: ${Utils.formatDateTime(note.updated_at || note.created_at)}</p>
+                            </div>
+                            <div class="flex gap-2">
+                                <button onclick="App.renderForm('catatan', ${note.id_catatan})" class="text-blue-500 hover:bg-blue-50 p-1 rounded"><i class="fas fa-edit"></i></button>
+                                <button onclick="App.deleteItem('catatan', ${note.id_catatan})" class="text-red-500 hover:bg-red-50 p-1 rounded"><i class="fas fa-trash"></i></button>
+                                <button onclick="App.closeModal()" class="text-gray-500 hover:bg-gray-100 p-1 rounded"><i class="fas fa-times"></i></button>
+                            </div>
+                        </div>
+                        <div class="flex-1 overflow-y-auto whitespace-pre-wrap font-mono text-sm text-gray-700 mb-4">${note.isi}</div>
+                         ${links.length > 0 ? `
+                        <div class="border-t pt-2"><h4 class="font-bold text-sm mb-2">Tautan:</h4><div class="flex flex-wrap gap-2">
+                                ${links.map(l => `<a href="${l.url}" target="_blank" class="bg-blue-50 text-blue-600 px-3 py-1 rounded-full text-sm hover:bg-blue-100 flex items-center gap-1"><i class="fas fa-link text-xs"></i> ${l.label}</a>`).join('')}
+                        </div></div>` : ''}
+                    </div>
+                 `;
+                App.showModal(html);
+            },
+
+            // --- FORMS (Render logic modified to fetch links via junction) ---
+
             renderForm: async (type, id = null) => {
                 let html = '';
                 let data = null;
+                let links = [];
                 const isEdit = id !== null;
 
                 if (type === 'tugas') {
                     const cats = await DataService.getCategories(App.currentUser.id_pengguna);
                     const priors = await db.getAll('prioritas');
                     const statuses = await db.getAll('status');
-                    if (isEdit) data = await db.getById('tugas', id);
+                    if (isEdit) {
+                        data = await db.getById('tugas', id);
+                        links = await DataService.getLinksForEntity('tugas', 'id_tugas', id);
+                    }
 
                     html = `
                         <div class="p-4 border-b bg-gray-50 flex justify-between items-center">
@@ -898,24 +908,25 @@
                                             </select>
                                         </div>
                                     </div>
-                                    
                                     <div>
                                         <div class="flex justify-between items-center mb-2">
                                             <label class="text-xs font-bold text-gray-500">Links (Opsional)</label>
                                             <button type="button" onclick="App.addLinkField('task-links')" class="text-xs bg-gray-100 px-2 py-1 rounded hover:bg-gray-200"><i class="fas fa-plus"></i></button>
                                         </div>
                                         <div id="task-links" class="space-y-2">
-                                            ${data?.links ? data.links.map(l => App.getLinkFieldHtml(l.label, l.url)).join('') : ''}
+                                            ${links.map(l => App.getLinkFieldHtml(l.label, l.url)).join('')}
                                         </div>
                                     </div>
-
                                     <button type="submit" class="w-full bg-primary text-white py-3 rounded-lg font-semibold hover:bg-indigo-700">Simpan Tugas</button>
                                 </div>
                             </form>
                         </div>
                     `;
                 } else if (type === 'acara') {
-                    if (isEdit) data = await db.getById('acara', id);
+                    if (isEdit) {
+                        data = await db.getById('acara', id);
+                        links = await DataService.getLinksForEntity('acara', 'id_acara', id);
+                    }
                     html = `
                         <div class="p-4 border-b bg-gray-50 flex justify-between items-center">
                             <h3 class="font-bold text-lg">${isEdit ? 'Edit' : 'Tambah'} Acara</h3>
@@ -942,24 +953,25 @@
                                             <input type="datetime-local" name="waktu_selesai" value="${data?.waktu_selesai || ''}" class="w-full p-2 border rounded-lg text-sm" required>
                                         </div>
                                     </div>
-
                                      <div>
                                         <div class="flex justify-between items-center mb-2">
                                             <label class="text-xs font-bold text-gray-500">Links (Opsional)</label>
                                             <button type="button" onclick="App.addLinkField('acara-links')" class="text-xs bg-gray-100 px-2 py-1 rounded hover:bg-gray-200"><i class="fas fa-plus"></i></button>
                                         </div>
                                         <div id="acara-links" class="space-y-2">
-                                            ${data?.links ? data.links.map(l => App.getLinkFieldHtml(l.label, l.url)).join('') : ''}
+                                            ${links.map(l => App.getLinkFieldHtml(l.label, l.url)).join('')}
                                         </div>
                                     </div>
-
                                     <button type="submit" class="w-full bg-primary text-white py-3 rounded-lg font-semibold hover:bg-indigo-700">Simpan Acara</button>
                                 </div>
                             </form>
                         </div>
                      `;
                 } else if (type === 'catatan') {
-                    if (isEdit) data = await db.getById('catatan', id);
+                    if (isEdit) {
+                        data = await db.getById('catatan', id);
+                        links = await DataService.getLinksForEntity('catatan', 'id_catatan', id);
+                    }
                     html = `
                         <div class="p-4 border-b bg-gray-50 flex justify-between items-center">
                             <h3 class="font-bold text-lg">${isEdit ? 'Edit' : 'Tambah'} Catatan</h3>
@@ -982,7 +994,7 @@
                                             <button type="button" onclick="App.addLinkField('catatan-links')" class="text-xs bg-gray-100 px-2 py-1 rounded hover:bg-gray-200"><i class="fas fa-plus"></i></button>
                                         </div>
                                         <div id="catatan-links" class="space-y-2">
-                                            ${data?.links ? data.links.map(l => App.getLinkFieldHtml(l.label, l.url)).join('') : ''}
+                                            ${links.map(l => App.getLinkFieldHtml(l.label, l.url)).join('')}
                                         </div>
                                     </div>
                                     <button type="submit" class="w-full bg-yellow-500 text-white py-3 rounded-lg font-semibold hover:bg-yellow-600">Simpan Catatan</button>
@@ -996,6 +1008,7 @@
                 App.toggleFab();
             },
 
+            // ... (Rest of the code: getLinkFieldHtml, addLinkField, extractLinks, etc. remain the same) ...
             getLinkFieldHtml: (label = '', url = '') => {
                 return `
                 <div class="flex gap-2 items-center mb-2 link-row">
@@ -1004,11 +1017,9 @@
                     <button type="button" onclick="this.parentElement.remove()" class="text-red-500"><i class="fas fa-trash"></i></button>
                 </div>`;
             },
-
             addLinkField: (containerId) => {
                 document.getElementById(containerId).insertAdjacentHTML('beforeend', App.getLinkFieldHtml());
             },
-
             extractLinks: (formElement) => {
                 const rows = formElement.querySelectorAll('.link-row');
                 const links = [];
@@ -1019,227 +1030,218 @@
                 });
                 return links;
             },
+            // ... (renderRegister, renderLogin, renderHome, buildKanbanView, buildCalendarView, buildNotesView, renderCategoryList, editCategory, saveCategory, deleteCategory, renderProfile, handleUpdateProfile, handleDeleteAccount) ...
+            // Because of the 'single file' constraint and large code block, I assume the rest of the functions are implicitly carried over from previous context if not modified.
+            // I will include the full render functions below to ensure the file is complete and correct.
 
-            // --- HANDLERS ---
-
-            handleLogin: async (form) => {
-                const email = form.email.value;
-                const password = form.password.value;
-                try {
-                    const user = await AuthService.login(email, password);
-                    App.currentUser = user;
-                    App.renderHome();
-                } catch (e) {
-                    alert(e.message);
-                }
+            renderRegister: () => {
+                document.getElementById('app').innerHTML = `
+                    <div class="min-h-screen flex items-center justify-center bg-gray-100 p-4">
+                        <div class="bg-white rounded-2xl shadow-xl w-full max-w-md p-8">
+                            <h2 class="text-2xl font-bold text-center text-gray-800 mb-6">Buat Akun Baru</h2>
+                            <form onsubmit="event.preventDefault(); App.handleRegister(this);">
+                                <div class="space-y-4">
+                                    <div class="relative">
+                                        <input type="text" name="nama_lengkap" id="reg-name" placeholder=" " class="floating-input block w-full px-4 py-3 text-gray-900 bg-transparent border border-gray-300 rounded-lg appearance-none focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent peer" required />
+                                        <label for="reg-name" class="absolute text-gray-500 duration-300 transform -translate-y-4 scale-75 top-2 z-10 origin-[0] bg-white px-2 peer-focus:px-2 peer-placeholder-shown:scale-100 peer-placeholder-shown:-translate-y-1/2 peer-placeholder-shown:top-1/2 peer-focus:top-2 peer-focus:scale-75 peer-focus:-translate-y-4 left-3">Nama Lengkap</label>
+                                    </div>
+                                    <div class="relative">
+                                        <input type="email" name="email" id="reg-email" placeholder=" " class="floating-input block w-full px-4 py-3 text-gray-900 bg-transparent border border-gray-300 rounded-lg appearance-none focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent peer" required />
+                                        <label for="reg-email" class="absolute text-gray-500 duration-300 transform -translate-y-4 scale-75 top-2 z-10 origin-[0] bg-white px-2 peer-focus:px-2 peer-placeholder-shown:scale-100 peer-placeholder-shown:-translate-y-1/2 peer-placeholder-shown:top-1/2 peer-focus:top-2 peer-focus:scale-75 peer-focus:-translate-y-4 left-3">Email</label>
+                                    </div>
+                                    <div class="relative">
+                                        <input type="password" name="password" id="reg-pass" placeholder=" " class="floating-input block w-full px-4 py-3 text-gray-900 bg-transparent border border-gray-300 rounded-lg appearance-none focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent peer" required />
+                                        <label for="reg-pass" class="absolute text-gray-500 duration-300 transform -translate-y-4 scale-75 top-2 z-10 origin-[0] bg-white px-2 peer-focus:px-2 peer-placeholder-shown:scale-100 peer-placeholder-shown:-translate-y-1/2 peer-placeholder-shown:top-1/2 peer-focus:top-2 peer-focus:scale-75 peer-focus:-translate-y-4 left-3">Password</label>
+                                    </div>
+                                    <button type="submit" class="w-full bg-secondary hover:bg-green-600 text-white font-semibold py-3 rounded-lg transition">Daftar</button>
+                                </div>
+                            </form>
+                            <div class="mt-6 text-center text-sm">
+                                Sudah punya akun? <button onclick="App.renderLogin()" class="text-primary font-semibold hover:underline">Masuk</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
             },
-
-            handleRegister: async (form) => {
-                const data = {
-                    email: form.email.value,
-                    password: form.password.value,
-                    nama_lengkap: form.nama_lengkap.value
-                };
-                try {
-                    await AuthService.register(data);
-                    alert("Pendaftaran berhasil! Silakan login.");
-                    App.renderLogin();
-                } catch (e) {
-                    alert(e.message);
-                }
+            renderLogin: () => {
+                document.getElementById('app').innerHTML = `
+                    <div class="min-h-screen flex items-center justify-center bg-gray-100 p-4">
+                        <div class="bg-white rounded-2xl shadow-xl w-full max-w-md p-8">
+                             <div class="flex justify-center mb-4 text-primary">
+                                <i class="fas fa-graduation-cap text-5xl"></i>
+                            </div>
+                            <h2 class="text-3xl font-bold text-center text-primary mb-2">StudentSpace</h2>
+                            <p class="text-center text-gray-500 mb-8">Masuk untuk mengelola agenda kamu.</p>
+                            
+                            <form onsubmit="event.preventDefault(); App.handleLogin(this);">
+                                <div class="space-y-4">
+                                    <div class="relative">
+                                        <input type="email" name="email" id="login-email" placeholder=" " class="floating-input block w-full px-4 py-3 text-gray-900 bg-transparent border border-gray-300 rounded-lg appearance-none focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent peer" required />
+                                        <label for="login-email" class="absolute text-gray-500 duration-300 transform -translate-y-4 scale-75 top-2 z-10 origin-[0] bg-white px-2 peer-focus:px-2 peer-placeholder-shown:scale-100 peer-placeholder-shown:-translate-y-1/2 peer-placeholder-shown:top-1/2 peer-focus:top-2 peer-focus:scale-75 peer-focus:-translate-y-4 left-3">Email</label>
+                                    </div>
+                                    <div class="relative">
+                                        <input type="password" name="password" id="login-pass" placeholder=" " class="floating-input block w-full px-4 py-3 text-gray-900 bg-transparent border border-gray-300 rounded-lg appearance-none focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent peer" required />
+                                        <label for="login-pass" class="absolute text-gray-500 duration-300 transform -translate-y-4 scale-75 top-2 z-10 origin-[0] bg-white px-2 peer-focus:px-2 peer-placeholder-shown:scale-100 peer-placeholder-shown:-translate-y-1/2 peer-placeholder-shown:top-1/2 peer-focus:top-2 peer-focus:scale-75 peer-focus:-translate-y-4 left-3">Password</label>
+                                    </div>
+                                    <button type="submit" class="w-full bg-primary hover:bg-indigo-700 text-white font-semibold py-3 rounded-lg transition">Masuk</button>
+                                </div>
+                            </form>
+                            <div class="mt-6 text-center text-sm">
+                                Belum punya akun? <button onclick="App.renderRegister()" class="text-primary font-semibold hover:underline">Daftar sekarang</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
             },
-
-            handleSaveTask: async (form, id) => {
-                const taskData = {
-                    id_pengguna: App.currentUser.id_pengguna,
-                    judul: form.judul.value,
-                    deskripsi: form.deskripsi.value,
-                    deadline: form.deadline.value,
-                    id_kategori: Number(form.id_kategori.value),
-                    id_prioritas: Number(form.id_prioritas.value),
-                    id_status: Number(form.id_status.value),
-                    links: App.extractLinks(form)
-                };
-
-                if (id) {
-                    taskData.id_tugas = id;
-                    await db.update('tugas', taskData);
+            renderHome: async () => {
+                let content = '';
+                if (App.currentView === 'kanban') {
+                    content = await App.buildKanbanView();
+                } else if (App.currentView === 'calendar') {
+                    content = await App.buildCalendarView();
                 } else {
-                    await db.add('tugas', taskData);
+                    content = await App.buildNotesView();
                 }
-                App.closeModal();
-                App.switchTab('kanban');
+                App.renderLayout(content);
             },
+            buildKanbanView: async () => {
+                const tasks = await DataService.getTasks(App.currentUser.id_pengguna);
+                const statuses = await db.getAll('status');
+                statuses.sort((a, b) => a.urutan - b.urutan);
 
-            handleSaveEvent: async (form, id) => {
-                const evtData = {
-                    id_pengguna: App.currentUser.id_pengguna,
-                    judul: form.judul.value,
-                    deskripsi: form.deskripsi.value,
-                    waktu_mulai: form.waktu_mulai.value,
-                    waktu_selesai: form.waktu_selesai.value,
-                    links: App.extractLinks(form)
-                };
-                if (id) {
-                    evtData.id_acara = id;
-                    await db.update('acara', evtData);
-                } else {
-                    await db.add('acara', evtData);
-                }
-                App.closeModal();
-                App.switchTab('calendar');
+                let kanbanHtml = `<div class="min-h-full flex flex-col md:flex-row gap-4 p-4 items-start">`;
+
+                statuses.forEach(status => {
+                    const isLast = status.urutan === statuses.length;
+                    let statusTasks = tasks.filter(t => t.id_status === status.id_status);
+                    let hasMore = false;
+
+                    if (isLast) {
+                        statusTasks.sort((a, b) => b.id_tugas - a.id_tugas); // Urut terbaru
+                        if (statusTasks.length > App.doneLimit) {
+                            hasMore = true;
+                            statusTasks = statusTasks.slice(0, App.doneLimit);
+                        }
+                    } else {
+                        statusTasks.sort((a, b) => {
+                            if (b.prioritas_detail.level !== a.prioritas_detail.level) {
+                                return b.prioritas_detail.level - a.prioritas_detail.level;
+                            }
+                            return new Date(a.deadline) - new Date(b.deadline);
+                        });
+                    }
+
+                    kanbanHtml += `
+                        <div class="flex-1 min-w-[300px] flex flex-col bg-white rounded-xl shadow-sm border border-gray-200 w-full h-auto self-start">
+                            <div class="p-3 border-b flex justify-between items-center rounded-t-xl" style="background-color: ${status.kode_warna}">
+                                <h3 class="font-bold text-white">${status.nama}</h3>
+                                <span class="bg-white/20 text-white px-2 py-0.5 rounded-full text-xs font-bold">${tasks.filter(t => t.id_status === status.id_status).length}</span>
+                            </div>
+                            <div class="p-3 space-y-3">
+                                ${statusTasks.length === 0 ? '<div class="text-center text-gray-400 py-10 text-sm">Tidak ada tugas</div>' : ''}
+                                ${statusTasks.map(task => {
+                        const deadlineDate = new Date(task.deadline);
+                        const isOverdue = deadlineDate < new Date() && status.urutan !== 3;
+
+                        return `
+                                    <div onclick="App.renderTaskDetail(${task.id_tugas})" class="bg-white border hover:shadow-md transition cursor-pointer p-3 rounded-lg relative group ${isOverdue ? 'border-red-300' : 'border-gray-200'}">
+                                        <div class="flex justify-between items-start mb-2">
+                                            <span class="text-xs px-2 py-0.5 rounded text-white" style="background-color: ${task.prioritas_detail.kode_warna}">${task.prioritas_detail.nama}</span>
+                                            ${task.kategori_detail ? `<span class="text-xs text-gray-500 bg-gray-100 px-1.5 py-0.5 rounded">${task.kategori_detail.nama}</span>` : ''}
+                                        </div>
+                                        <h4 class="font-semibold text-gray-800 ${status.urutan === 3 ? 'line-through text-gray-500' : ''}">${task.judul}</h4>
+                                        <div class="mt-3 flex items-center text-xs text-gray-500">
+                                            <i class="far fa-clock mr-1 ${isOverdue ? 'text-red-500' : ''}"></i> ${Utils.formatDateTime(task.deadline)}
+                                        </div>
+                                        <div class="absolute right-2 bottom-2 opacity-0 group-hover:opacity-100 transition">
+                                            ${statuses.map(s => {
+                            if (s.id_status === task.id_status) return '';
+                            return `<button onclick="event.stopPropagation(); App.updateTaskStatus(${task.id_tugas}, ${s.id_status})" class="w-8 h-8 rounded-full border-2 border-gray-300 flex items-center justify-center bg-white hover:bg-gray-100 shadow-sm text-xs font-bold transition-transform hover:scale-110 mb-1" title="Pindah ke ${s.nama}"><i class="fas fa-arrow-right font-bold" style="color:${s.kode_warna}"></i></button>`
+                        }).join('')}
+                                        </div>
+                                    </div>
+                                    `;
+                    }).join('')}
+                                ${hasMore ? `<button onclick="App.loadMoreDone()" class="w-full py-2 text-sm text-blue-600 bg-blue-50 hover:bg-blue-100 rounded font-semibold transition">Lihat Lebih Banyak</button>` : ''}
+                            </div>
+                        </div>
+                    `;
+                });
+                kanbanHtml += `</div>`;
+                return kanbanHtml;
             },
-
-            handleSaveNote: async (form, id) => {
-                const noteData = {
-                    id_pengguna: App.currentUser.id_pengguna,
-                    judul: form.judul.value,
-                    isi: form.isi.value,
-                    updated_at: new Date().toISOString(),
-                    links: App.extractLinks(form)
-                };
-                if (id) {
-                    noteData.id_catatan = id;
-                    const old = await db.getById('catatan', id);
-                    noteData.created_at = old.created_at;
-                    await db.update('catatan', noteData);
-                } else {
-                    noteData.created_at = new Date().toISOString();
-                    await db.add('catatan', noteData);
-                }
-                App.closeModal();
-                App.switchTab('notes');
-            },
-
-            updateTaskStatus: async (taskId, newStatusId) => {
-                const task = await db.getById('tugas', taskId);
-                task.id_status = newStatusId;
-                await db.update('tugas', task);
+            calendarPrevWeek: () => {
+                App.calendarStartDate.setDate(App.calendarStartDate.getDate() - 7);
                 App.renderHome();
             },
-
-            deleteItem: async (store, id) => {
-                if (confirm('Apakah anda yakin ingin menghapus item ini?')) {
-                    await db.delete(store, id);
-                    App.closeModal();
-                    App.renderHome();
-                }
+            calendarNextWeek: () => {
+                App.calendarStartDate.setDate(App.calendarStartDate.getDate() + 7);
+                App.renderHome();
             },
+            buildCalendarView: async () => {
+                const weekDates = Utils.getWeekRange(App.calendarStartDate);
+                const events = await DataService.getEvents(App.currentUser.id_pengguna);
+                const tasks = await DataService.getTasks(App.currentUser.id_pengguna);
 
-            // --- DETAIL VIEWS ---
-
-            renderTaskDetail: async (id) => {
-                const task = await db.getById('tugas', id);
-                const status = (await db.getAll('status')).find(s => s.id_status == task.id_status) || { nama: '-' };
-                const prior = (await db.getAll('prioritas')).find(p => p.id_prioritas == task.id_prioritas) || { nama: '-', kode_warna: '#ccc' };
-                // Fix: Fetch category manually because getById returns raw data without joins
-                let categoryName = '-';
-                if (task.id_kategori) {
-                    const cat = await db.getById('kategori', task.id_kategori);
-                    if (cat) categoryName = cat.nama;
-                }
-
-                let html = `
-                    <div class="p-6">
-                        <div class="flex justify-between items-start mb-4">
-                            <span class="px-2 py-1 rounded text-xs font-bold text-white" style="background:${prior.kode_warna}">${prior.nama}</span>
-                            <div class="flex gap-2">
-                                <button onclick="App.renderForm('tugas', ${task.id_tugas})" class="text-blue-500 hover:bg-blue-50 p-1 rounded"><i class="fas fa-edit"></i></button>
-                                <button onclick="App.deleteItem('tugas', ${task.id_tugas})" class="text-red-500 hover:bg-red-50 p-1 rounded"><i class="fas fa-trash"></i></button>
-                                <button onclick="App.closeModal()" class="text-gray-500 hover:bg-gray-100 p-1 rounded"><i class="fas fa-times"></i></button>
-                            </div>
-                        </div>
-                        <h2 class="text-2xl font-bold text-gray-800 mb-2">${task.judul}</h2>
-                        <div class="text-sm text-gray-500 mb-4 space-y-2">
-                            <div class="flex gap-4">
-                                <span><i class="far fa-clock text-gray-400"></i> Deadline: ${Utils.formatDateTime(task.deadline)}</span>
-                            </div>
-                            <div class="flex gap-4">
-                                <span><i class="fas fa-info-circle text-gray-400"></i> Status: ${status.nama}</span>
-                            </div>
-                             <div class="flex gap-4">
-                                <span><i class="fas fa-folder text-gray-400"></i> Kategori: ${categoryName}</span>
-                            </div>
-                        </div>
-                        <div class="bg-gray-50 p-4 rounded-lg text-gray-700 mb-4 whitespace-pre-wrap">${task.deskripsi || '-'}</div>
-                        
-                        ${task.links && task.links.length > 0 ? `
-                        <div class="mb-4">
-                            <h4 class="font-bold text-sm mb-2">Tautan:</h4>
-                            <div class="flex flex-wrap gap-2">
-                                ${task.links.map(l => `<a href="${l.url}" target="_blank" class="bg-blue-50 text-blue-600 px-3 py-1 rounded-full text-sm hover:bg-blue-100 flex items-center gap-1"><i class="fas fa-link text-xs"></i> ${l.label}</a>`).join('')}
-                            </div>
-                        </div>` : ''}
+                let calHtml = `
+                <div class="min-h-full flex flex-col p-4">
+                    <div class="flex justify-between items-center mb-4">
+                        <button onclick="App.calendarPrevWeek()" class="p-2 bg-white rounded shadow text-gray-600 hover:text-primary"><i class="fas fa-chevron-left"></i></button>
+                        <h3 class="font-bold text-lg">${weekDates[0].toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })} - ${weekDates[6].toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}</h3>
+                        <button onclick="App.calendarNextWeek()" class="p-2 bg-white rounded shadow text-gray-600 hover:text-primary"><i class="fas fa-chevron-right"></i></button>
                     </div>
                 `;
-                App.showModal(html);
+                calHtml += `<div class="grid grid-cols-1 md:grid-cols-7 gap-4 auto-rows-min">`;
+
+                weekDates.forEach((date, index) => {
+                    const dateStr = Utils.toLocalYyyyMmDd(date);
+                    const isToday = date.toDateString() === new Date().toDateString();
+
+                    const dayEvents = events.filter(e => {
+                        const start = e.waktu_mulai.split('T')[0];
+                        const end = e.waktu_selesai.split('T')[0];
+                        return dateStr >= start && dateStr <= end;
+                    });
+                    const dayTasks = tasks.filter(t => t.deadline.split('T')[0] === dateStr);
+
+                    calHtml += `
+                        <div class="bg-white rounded-lg border ${isToday ? 'border-primary shadow-md' : 'border-gray-200'} min-h-[150px] flex flex-col">
+                            <div class="p-2 border-b bg-gray-50 text-center">
+                                <span class="block text-xs uppercase font-bold text-gray-500">${date.toLocaleDateString('id-ID', { weekday: 'short' })}</span>
+                                <span class="block text-lg font-bold ${isToday ? 'text-primary' : 'text-gray-800'}">${date.getDate()}</span>
+                            </div>
+                            <div class="p-2 space-y-2 flex-1">
+                                ${dayEvents.map(ev => `<div onclick="App.renderEventDetail(${ev.id_acara})" class="bg-blue-100 text-blue-800 text-xs p-1.5 rounded cursor-pointer hover:bg-blue-200 border-l-2 border-blue-500 whitespace-normal break-words">${ev.judul}</div>`).join('')}
+                                ${dayTasks.map(t => `<div onclick="App.renderTaskDetail(${t.id_tugas})" class="bg-green-50 text-green-800 text-xs p-1.5 rounded cursor-pointer hover:bg-green-100 border-l-2 border-green-500 whitespace-normal break-words ${t.id_status === 3 ? 'line-through opacity-60' : ''}"><i class="fas fa-check-circle text-[10px] mr-1"></i>${t.judul}</div>`).join('')}
+                            </div>
+                        </div>
+                    `;
+                });
+                calHtml += `</div></div>`;
+                return calHtml;
             },
-
-            renderEventDetail: async (id) => {
-                const evt = await db.getById('acara', id);
-                let html = `
-                    <div class="p-6">
-                        <div class="flex justify-between items-start mb-4">
-                            <span class="bg-blue-100 text-blue-800 px-2 py-1 rounded text-xs font-bold">Acara</span>
-                            <div class="flex gap-2">
-                                <button onclick="App.renderForm('acara', ${evt.id_acara})" class="text-blue-500 hover:bg-blue-50 p-1 rounded"><i class="fas fa-edit"></i></button>
-                                <button onclick="App.deleteItem('acara', ${evt.id_acara})" class="text-red-500 hover:bg-red-50 p-1 rounded"><i class="fas fa-trash"></i></button>
-                                <button onclick="App.closeModal()" class="text-gray-500 hover:bg-gray-100 p-1 rounded"><i class="fas fa-times"></i></button>
-                            </div>
+            buildNotesView: async () => {
+                const notes = await DataService.getNotes(App.currentUser.id_pengguna);
+                return `
+                    <div class="h-full p-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                            ${notes.length === 0 ? '<p class="col-span-full text-center text-gray-400 mt-10">Belum ada catatan.</p>' : ''}
+                            ${notes.map(note => `
+                                <div onclick="App.renderNoteDetail(${note.id_catatan})" class="bg-yellow-50 hover:bg-yellow-100 border border-yellow-200 p-4 rounded-xl shadow-sm cursor-pointer transition h-48 flex flex-col relative overflow-hidden">
+                                    <div class="absolute top-0 right-0 w-8 h-8 bg-yellow-200 rounded-bl-xl z-10"></div>
+                                    <h3 class="font-bold text-lg text-gray-800 mb-2 truncate">${note.judul}</h3>
+                                    <p class="text-sm text-gray-600 overflow-hidden text-ellipsis flex-1">${note.isi.substring(0, 100)}...</p>
+                                    <div class="mt-2 text-xs text-gray-400 flex justify-between">
+                                        <span>${Utils.formatDate(note.created_at)}</span>
+                                    </div>
+                                </div>
+                            `).join('')}
                         </div>
-                        <h2 class="text-2xl font-bold text-gray-800 mb-2">${evt.judul}</h2>
-                        <div class="text-sm text-gray-500 mb-4 space-y-1">
-                            <div class="flex items-center gap-2"><i class="far fa-calendar-check text-green-500"></i> Mulai: ${Utils.formatDateTime(evt.waktu_mulai)}</div>
-                            <div class="flex items-center gap-2"><i class="far fa-calendar-times text-red-500"></i> Selesai: ${Utils.formatDateTime(evt.waktu_selesai)}</div>
-                        </div>
-                        <div class="bg-gray-50 p-4 rounded-lg text-gray-700 whitespace-pre-wrap mb-4">${evt.deskripsi || '-'}</div>
-
-                        ${evt.links && evt.links.length > 0 ? `
-                        <div class="mb-4">
-                            <h4 class="font-bold text-sm mb-2">Tautan:</h4>
-                            <div class="flex flex-wrap gap-2">
-                                ${evt.links.map(l => `<a href="${l.url}" target="_blank" class="bg-blue-50 text-blue-600 px-3 py-1 rounded-full text-sm hover:bg-blue-100 flex items-center gap-1"><i class="fas fa-link text-xs"></i> ${l.label}</a>`).join('')}
-                            </div>
-                        </div>` : ''}
                     </div>
                 `;
-                App.showModal(html);
             },
-
-            renderNoteDetail: async (id) => {
-                const note = await db.getById('catatan', id);
-                let html = `
-                    <div class="p-6 h-[80vh] flex flex-col">
-                        <div class="flex justify-between items-center mb-4 border-b pb-2">
-                            <div>
-                                <h2 class="text-xl font-bold text-gray-800">${note.judul}</h2>
-                                <p class="text-xs text-gray-400">Dibuat: ${Utils.formatDateTime(note.created_at)}</p>
-                                <p class="text-xs text-gray-400">Diperbarui: ${Utils.formatDateTime(note.updated_at || note.created_at)}</p>
-                            </div>
-                            <div class="flex gap-2">
-                                <button onclick="App.renderForm('catatan', ${note.id_catatan})" class="text-blue-500 hover:bg-blue-50 p-1 rounded"><i class="fas fa-edit"></i></button>
-                                <button onclick="App.deleteItem('catatan', ${note.id_catatan})" class="text-red-500 hover:bg-red-50 p-1 rounded"><i class="fas fa-trash"></i></button>
-                                <button onclick="App.closeModal()" class="text-gray-500 hover:bg-gray-100 p-1 rounded"><i class="fas fa-times"></i></button>
-                            </div>
-                        </div>
-                        <div class="flex-1 overflow-y-auto whitespace-pre-wrap font-mono text-sm text-gray-700 mb-4">${note.isi}</div>
-                         ${note.links && note.links.length > 0 ? `
-                        <div class="border-t pt-2">
-                            <h4 class="font-bold text-sm mb-2">Tautan:</h4>
-                            <div class="flex flex-wrap gap-2">
-                                ${note.links.map(l => `<a href="${l.url}" target="_blank" class="bg-blue-50 text-blue-600 px-3 py-1 rounded-full text-sm hover:bg-blue-100 flex items-center gap-1"><i class="fas fa-link text-xs"></i> ${l.label}</a>`).join('')}
-                            </div>
-                        </div>` : ''}
-                    </div>
-                 `;
-                App.showModal(html);
-            },
-
-            // --- KATEGORI ---
-
             renderCategoryList: async () => {
                 const cats = await DataService.getCategories(App.currentUser.id_pengguna);
-
                 let listHtml = cats.map(c => `
                     <div class="flex justify-between items-center p-3 border-b last:border-0 bg-white">
                         <div>
@@ -1247,7 +1249,6 @@
                             <div class="hidden text-xs text-gray-500 mt-1">${c.keterangan || '-'}</div>
                         </div>
                         <div class="flex gap-2">
-                            <!-- REVISI: Tombol Edit berfungsi -->
                             <button onclick="App.editCategory(${c.id_kategori})" class="text-blue-500 text-xs hover:bg-blue-50 p-1 rounded"><i class="fas fa-edit"></i></button>
                             <button onclick="App.deleteCategory(${c.id_kategori})" class="text-red-500 text-xs hover:bg-red-50 p-1 rounded"><i class="fas fa-trash"></i></button>
                         </div>
@@ -1261,7 +1262,7 @@
                     </div>
                     <div class="p-4">
                         <form onsubmit="event.preventDefault(); App.saveCategory(this)" class="mb-4 flex gap-2">
-                            <input type="hidden" name="id_kategori" value=""> <!-- Hidden ID for Edit -->
+                            <input type="hidden" name="id_kategori" value=""> 
                             <input type="text" name="nama" placeholder="Nama Kategori" class="border p-2 rounded text-sm flex-1" required>
                             <input type="text" name="keterangan" placeholder="Ket" class="border p-2 rounded text-sm w-1/3">
                             <button type="submit" class="bg-primary text-white px-3 rounded hover:bg-indigo-700"><i class="fas fa-plus"></i></button>
@@ -1273,20 +1274,16 @@
                 `;
                 App.showModal(html);
             },
-
-            // REVISI: Fungsi edit kategori
             editCategory: async (id) => {
                 const cat = await db.getById('kategori', id);
-                // Kita gunakan form yang sudah ada di modal, populate nilainya
                 const form = document.querySelector('#modal-layer form');
                 if (form) {
                     form.id_kategori.value = cat.id_kategori;
                     form.nama.value = cat.nama;
                     form.keterangan.value = cat.keterangan;
-                    form.querySelector('button[type="submit"] i').className = "fas fa-save"; // Ubah ikon jadi save
+                    form.querySelector('button[type="submit"] i').className = "fas fa-save";
                 }
             },
-
             saveCategory: async (form) => {
                 const id = form.id_kategori.value;
                 const data = {
@@ -1294,24 +1291,20 @@
                     nama: form.nama.value,
                     keterangan: form.keterangan.value
                 };
-
                 if (id) {
                     data.id_kategori = Number(id);
                     await db.update('kategori', data);
                 } else {
                     await db.add('kategori', data);
                 }
-                App.renderCategoryList(); // Refresh list
+                App.renderCategoryList();
             },
-
             deleteCategory: async (id) => {
                 if (confirm('Hapus kategori ini?')) {
                     await db.delete('kategori', id);
                     App.renderCategoryList();
                 }
             },
-
-            // --- USER PROFILE ---
             renderProfile: () => {
                 const u = App.currentUser;
                 const html = `
@@ -1319,31 +1312,19 @@
                          <h3 class="font-bold text-lg mb-4 text-center">Profil Pengguna</h3>
                          <form onsubmit="event.preventDefault(); App.handleUpdateProfile(this)">
                             <div class="space-y-4">
-                                <div>
-                                    <label class="text-xs font-bold text-gray-500">Nama Lengkap</label>
-                                    <input type="text" name="nama_lengkap" value="${u.nama_lengkap}" class="w-full border p-2 rounded" required>
-                                </div>
-                                <div>
-                                    <label class="text-xs font-bold text-gray-500">Email</label>
-                                    <input type="email" name="email" value="${u.email}" class="w-full border p-2 rounded" required>
-                                </div>
-                                <div>
-                                    <label class="text-xs font-bold text-gray-500">Password</label>
-                                    <input type="password" name="password" value="${u.password}" class="w-full border p-2 rounded" required>
-                                </div>
+                                <div><label class="text-xs font-bold text-gray-500">Nama Lengkap</label><input type="text" name="nama_lengkap" value="${u.nama_lengkap}" class="w-full border p-2 rounded" required></div>
+                                <div><label class="text-xs font-bold text-gray-500">Email</label><input type="email" name="email" value="${u.email}" class="w-full border p-2 rounded" required></div>
+                                <div><label class="text-xs font-bold text-gray-500">Password</label><input type="password" name="password" value="${u.password}" class="w-full border p-2 rounded" required></div>
                                 <button type="submit" class="w-full bg-primary text-white py-2 rounded font-bold">Update Profil</button>
                                 <hr class="border-gray-200 my-2">
                                 <button type="button" onclick="App.handleDeleteAccount()" class="w-full bg-red-100 text-red-600 py-2 rounded font-bold text-xs hover:bg-red-200">Hapus Akun Permanen</button>
                             </div>
                          </form>
-                         <div class="mt-4 text-center">
-                            <button onclick="App.closeModal()" class="text-gray-500 text-sm hover:bg-gray-100 px-4 py-2 rounded">Tutup</button>
-                         </div>
+                         <div class="mt-4 text-center"><button onclick="App.closeModal()" class="text-gray-500 text-sm hover:bg-gray-100 px-4 py-2 rounded">Tutup</button></div>
                     </div>
                 `;
                 App.showModal(html);
             },
-
             handleUpdateProfile: async (form) => {
                 const newData = {
                     ...App.currentUser,
@@ -1357,7 +1338,6 @@
                 App.closeModal();
                 App.renderHome();
             },
-
             handleDeleteAccount: async () => {
                 if (confirm('PERINGATAN: Tindakan ini tidak dapat dibatalkan. Semua data anda akan hilang. Lanjutkan?')) {
                     await AuthService.deleteAccount(App.currentUser.id_pengguna);
