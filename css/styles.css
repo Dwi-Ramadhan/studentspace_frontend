@@ -1,0 +1,35 @@
+@import "tailwindcss";
+@source "../";
+
+@theme{
+    --font-sans: Inter, sans-serif;
+    --color-primary: #4F46E5;
+    --color-secondary: #10B981;
+    --color-danger: #EF4444;
+    --color-warning: #F59E0B;
+    --color-dark: #1F2937;
+}
+
+/* Custom Utilities */
+.floating-input:not(:placeholder-shown) ~ label,
+.floating-input:focus ~ label {
+    top: -0.5rem;
+    font-size: 0.75rem;
+    background-color: white;
+    padding: 0 0.25rem;
+    color: #4F46E5;
+}
+
+/* Hide scrollbar for clean horizontal scroll */
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+.no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
+
+body {
+    background-color: #F3F4F6;
+    -webkit-tap-highlight-color: transparent;
+}
