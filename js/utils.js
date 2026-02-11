@@ -36,3 +36,27 @@ const Utils = {
         return days;
     }
 };
+
+const Loader = {
+    requestCount: 0,
+    element: null,
+
+    show() {
+        if (this.requestCount === 0) {
+            this.element = document.getElementById('loading-overlay');
+            this.element.classList.remove('hidden');
+            this.element.classList.add('flex');
+        }
+        this.requestCount++;
+    },
+
+    hide() {
+        this.requestCount--;
+        if (this.requestCount <= 0) {
+            this.requestCount = 0; // Safety reset
+            this.element = document.getElementById('loading-overlay');
+            this.element.classList.add('hidden');
+            this.element.classList.remove('flex');
+        }
+    }
+};

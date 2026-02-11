@@ -3,14 +3,12 @@ const urlsToCache = [
     './',
     './index.html',
     './css/output.css',
-    './js/config.js',
     './js/utils.js',
-    './js/db.js',
-    './js/services.js',
     './js/app.js',
     './assets/icon.png',
     './assets/icon-192.png',
     './assets/icon-512.png',
+    "https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js",
     'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css',
     'https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap'
 ];

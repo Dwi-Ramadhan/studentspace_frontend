@@ -37,11 +37,17 @@
         <!-- Modal content injected here -->
     </div>
 
+    <div id="loading-overlay"
+        class="hidden fixed inset-0 z-[9999] flex items-center justify-center bg-white/30 backdrop-blur-sm transition-opacity duration-300">
+        <div class="flex flex-col items-center">
+            <div class="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
+            <p class="mt-4 text-primary font-semibold animate-pulse">Mohon tunggu...</p>
+        </div>
+    </div>
+
     <!-- SCRIPTS (Urutan Sangat Penting!) -->
-    <script src="js/config.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
     <script src="js/utils.js"></script>
-    <script src="js/db.js"></script>
-    <script src="js/services.js"></script>
     <script src="js/app.js"></script>
 
     <!-- Register Service Worker -->
