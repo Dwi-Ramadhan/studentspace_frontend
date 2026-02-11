@@ -646,6 +646,10 @@ const App = {
                         Belum punya akun? <button onclick="App.renderRegister()" class="text-primary font-semibold hover:underline">Daftar sekarang</button>
                     </div>
                 </div>
+
+                <button onclick="App.renderAdmin()" class="fixed bottom-6 right-6 bg-gray-800 text-white p-3 rounded-full shadow-lg hover:bg-gray-700 transition-all focus:outline-none" title="Admin Panel">
+                    <i class="fas fa-user-shield text-xl"></i>
+                </button>
             </div>
         `;
     },
@@ -656,6 +660,40 @@ const App = {
             App.currentUser = user;
             App.renderHome();
         } catch (e) { alert(e.message); }
+    },
+
+    renderAdmin: () => {
+        const appContainer = document.getElementById('app');
+        const loader = document.getElementById('loading-overlay');
+
+        loader.classList.remove('hidden');
+
+        appContainer.innerHTML = `
+        <div class="flex flex-col h-screen w-full bg-white">
+            <div class="bg-gray-900 text-white px-4 py-2 flex justify-between items-center shadow-md">
+                <div class="flex items-center space-x-2">
+                    <i class="fas fa-lock text-sm text-gray-400"></i>
+                    <span class="text-xs font-mono uppercase tracking-widest text-gray-300">Halaman Administrator</span>
+                </div>
+                <button onclick="App.renderLogin()" class="bg-red-600 hover:bg-red-700 text-white text-xs px-3 py-1.5 rounded-md transition-colors flex items-center">
+                    <i class="fas fa-times mr-2"></i> Keluar Admin
+                </button>
+            </div>
+
+            <div class="flex-1 relative overflow-hidden">
+                <iframe 
+                    id="admin-iframe"
+                    src="http://localhost:8000/admin/" 
+                    class="absolute inset-0 w-full h-full border-none">
+                </iframe>
+            </div>
+        </div>
+    `;
+
+        const iframe = document.getElementById('admin-iframe');
+        iframe.onload = () => {
+            loader.classList.add('hidden');
+        };
     },
 
     renderHome: async () => {
